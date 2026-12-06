@@ -5,6 +5,15 @@ If you use, adapt, or redistribute this project, please credit me (Index154) and
 
 Thank you to the developers of third-party software **[Retoc](https://github.com/trumank/retoc)**, **[UAssetAPI](https://github.com/atenfyr/UAssetAPI)** and **[Avalonia](https://github.com/AvaloniaUI/Avalonia)** which are included in this project! (See `LICENSE.md` for respective licenses)
 
+## Table of Contents
+* [Current state and features](#current-state-and-features)
+* [Usage instructions](#usage-instructions)
+* [How to avoid and fix softlocks](#how-to-avoid-and-fix-softlocks)
+* [Compatibility](#compatibility)
+* [Known issues](#known-issues)
+* [Planned fixes, changes & additions (To-do list)](#planned-changes-and-fixes)
+* [For developers](#for-developers)
+
 ## Current state and features
 - Basic functionality:
   - Replaces most enemies with others of the same "rank" (small, normal and boss / elite)
@@ -37,7 +46,7 @@ Thank you to the developers of third-party software **[Retoc](https://github.com
 
 To remove the mod, simply delete the three files with "SBEnemyRandomizer_P" in their name from `StellarBlade\SB\Content\Paks\~mods`. Do note that due to the way enemy spawns work this is likely to softlock all save files you've played on with the enemies randomized.
 
-## Why it's easy to get softlocked and what you can do about it
+## How to avoid and fix softlocks
 Some normal enemies and most bosses in the game are spawned only *once*. The game remembers whether these enemies have already been spawned and whether they are still alive by recording their state in your save file. Consider a scenario like this:
 - You enter a zone and the boss in that zone spawns (long before you enter its arena). The game writes this to your save file
 - You close the game and randomize the enemies, changing which boss is placed in that location
@@ -91,7 +100,7 @@ The randomizer is incompatible with mods that make changes to any of the followi
   - The boss replacing Raven has her sword "equipped" for the entire battle
   - Small enemies sometimes spin in place at exponentially increasing speeds while idle and then suddenly stop
 
-## Planned fixes, changes & additions (To-do list)
+## Planned changes and fixes
 - High priority:
   - Fix major issues:
     - Figure out a way to make the ending cutscene trigger. First determine which cutscene it is, then try triggering it at a different point in time "manually", for example by replacing the "Adam's death" cutscene (if that is even a thing)
