@@ -54,19 +54,20 @@ What this means in practice:
 
 ## Compatibility
 The randomizer is incompatible with mods that make changes to any of the following game files:
-- CharacterTable.uasset
-- CharacterMoveTable.uasset
-- ConditionTable.uasset
-- EffectTable.uasset
-- EventActorEffectTable.uasset
-- EventNewGamePlusSpawnTable.uasset
-- EventSpawnTable.uasset
-- EventTheaterTable.uasset
-- LevelTargetFilter.uasset
-- M_Tachy_AI.uasset
-- SkillActiveStepTable.uasset
-- ZoneEventTable.uasset
-- ZoneTriggerTable.uasset
+- CharacterTable
+- CharacterMoveTable
+- ConditionTable
+- EffectTable
+- EventActorEffectTable
+- EventNewGamePlusSpawnTable
+- EventSpawnTable
+- EventTheaterTable
+- LevelTargetFilter
+- M_Tachy_AI
+- SkillActiveStepTable
+- SoundEventTable
+- ZoneEventTable
+- ZoneTriggerTable
 
 ## Known issues
 - Major issues:
