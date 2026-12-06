@@ -51,7 +51,7 @@ static class Func{
                 return asset;
             } ));
         }
-        Task.WaitAll(LoadTaskList.ToArray());
+        Task.WaitAll(LoadTaskList.ToArray(), token);
         List<UAsset> assets = LoadTaskList.Select(task => task.Result).ToList();
         if (token.IsCancellationRequested) return;
 
@@ -82,6 +82,8 @@ static class Func{
         FindAndModifyEffects(assets[0], assets[1], assets[3], assets[4], assets[5], assets[6], rndCategory, rndAlias);
         RandomizeSpawns(assets[0], assets[1], assets[3], assets[4], assets[5], assets[6], rndCategory, rndAlias, true);
         RandomizeSpawns(assets[0], assets[2], assets[3], assets[4], assets[5], assets[6], rndCategory, rndAlias, false);
+        AddEffects(assets[6]);
+        ModifySoundEvents(assets[13]);
         ModifyCharacterMoves(assets[7]);
         ModifySkillActiveSteps(assets[8]);
         ModifyZoneEvents(assets[9]);
@@ -109,7 +111,7 @@ static class Func{
             }));
             i++;
         }
-        Task.WaitAll(SaveTaskList.ToArray());
+        Task.WaitAll(SaveTaskList.ToArray(), token);
         if (token.IsCancellationRequested) return;
 
         // Repack modified uassets, convert to game-ready zen format using retoc and move the resulting mod files to the mods folder
@@ -138,6 +140,7 @@ static class Func{
             RandomizeSpawn(charactersAsset, spawnEventsAsset, levelTargetFiltersAsset, eventActorEffectsAsset, conditionsAsset, effectsAsset, rndCategory, rndAlias, false, row, characters, consistentReplacements, x);
         }
         // Replace bosses in a predetermined order so spawns with restrictions can be processed first
+        // This step is skipped for the second function execution for NG+ spawn events
         if(includeBosses)
         {
             foreach(KeyValuePair<string, int> kvp in BossSpawnIndices)
@@ -166,7 +169,7 @@ static class Func{
         // Testing for specific zone
         if(customZoneNameRestriction != "" && !zone.Value.ToString().Contains(customZoneNameRestriction)) return;
 
-        // Skip final Raven hologram which spawns the same enemy as the actual boss fight for some reason. Replacing this spawn leads to the game crashing during the cutscene
+        // Skip final Raven hologram. Replacing this spawn leads to the game crashing during the cutscene
         if(spawnEventName == "WLA_10_E_CharS")
         {
             // The name of the row does not have the number in it so we have to check the SpawnPointName property
@@ -209,7 +212,7 @@ static class Func{
         // Force specific enemy for testing
         if(forceReplacementEnemyName != "" && (forceReplacementForEvent == "" || forceReplacementForEvent == spawnEventName)) replacementAlias = forceReplacementEnemyName;
         if(forceReplacementBossName != "" && rank == EnemyRank.Boss && (forceReplacementForEvent == "" || forceReplacementForEvent == spawnEventName)) replacementAlias = forceReplacementBossName;
-        // Only replace enemies of specific rank for testing (edit all the other events anyway so the enemies can still spawn on a save file where they have been randomized, through resetAllEnemySpawnsOnLoad)
+        // Only replace enemies of specific rank for testing (edit all the other events anyway so the enemies can still spawn when testing)
         if(customRankRestriction != null && rank != customRankRestriction) replacementAlias = enemyName;
 
         // These bosses have two spawn events each so prevent them from being randomized separately
@@ -222,7 +225,11 @@ static class Func{
         string newEnemyName = ModifyEnemy(charactersAsset, spawnEventsAsset, levelTargetFiltersAsset, eventActorEffectsAsset, conditionsAsset, effectsAsset, enemyName, replacementAlias, characters, spawn, rndCategory, rndAlias, zone.Value.ToString());
 
         // Modify the spawn event to spawn the new custom character instead
-        if(rank == EnemyRank.Boss) Log($"{incrementalID - 1} | {spawnEventName}: {enemyName} => {replacementAlias}");
+        if(rank == EnemyRank.Boss)
+        {
+            Log($"{incrementalID - 1} | {spawnEventName}: {enemyName} => {replacementAlias}");
+            if(!BossSpawnAllocations.ContainsKey(replacementAlias)) BossSpawnAllocations.Add(replacementAlias, spawnEventName);
+        }
         if(!keepVanilla) characterAlias.Value = FName.FromString(spawnEventsAsset, newEnemyName);
     }
 
@@ -322,6 +329,8 @@ static class Func{
 
     static string ModifyEnemy(UAsset charactersAsset, UAsset spawnEventsAsset, UAsset levelTargetFiltersAsset, UAsset eventActorEffectsAsset, UAsset conditionsAsset, UAsset effectsAsset, string characterAlias, string replacementAlias, List<StructPropertyData> characters, StructPropertyData spawnEvent, Random rndCategory, Random rndAlias, string zoneName)
     {
+        incrementalID++;
+
         // Clone the enemy before modifying it
         StructPropertyData originalEnemy = new();
         StructPropertyData replacementEnemy = new();
@@ -343,6 +352,13 @@ static class Func{
         {
             newEnemy[property].RawValue = originalEnemy[property].RawValue;
         }
+        // Apply additional scaling to Marionette summons
+        if (zoneName.Contains("MarionetteSummon"))
+        {
+            ((IntPropertyData)newEnemy["MaxHP"]).Value = (int)Math.Round(((IntPropertyData)newEnemy["MaxHP"]).Value * 0.7, 0);
+            ((FloatPropertyData)newEnemy["PhysicAttackPower"]).Value = ((FloatPropertyData)newEnemy["PhysicAttackPower"]).Value * 0.7f;
+            ((FloatPropertyData)newEnemy["RangeAttackPower"]).Value = ((FloatPropertyData)newEnemy["RangeAttackPower"]).Value * 0.7f;
+        }
         // HP and damage multipliers
         ((IntPropertyData)newEnemy["MaxHP"]).Value = (int)Math.Round(((IntPropertyData)newEnemy["MaxHP"]).Value * enemyHPMultiplier, 0);
         ((FloatPropertyData)newEnemy["PhysicAttackPower"]).Value = ((FloatPropertyData)newEnemy["PhysicAttackPower"]).Value * enemyAttackMultiplier;
@@ -358,18 +374,18 @@ static class Func{
         }
 
         // Randomize enemies summoned by other enemies
-        ArrayPropertyData effectWhenZeroHPArray = (ArrayPropertyData)newEnemy["EffectWhenZeroHPArray"];
+        ArrayPropertyData effectAliasWhenZeroHPArray = (ArrayPropertyData)newEnemy["EffectAliasWhenZeroHPArray"];
         if(defaultEffectArray.Value.Any(val => ((NamePropertyData)val).Value.ToString().Contains("Summon")))
         {
             ReplaceSummonEffect(charactersAsset, spawnEventsAsset, levelTargetFiltersAsset, eventActorEffectsAsset, conditionsAsset, effectsAsset, characters, spawnEvent, rndCategory, rndAlias, zoneName, defaultEffectArray);
         }
-        else if(effectWhenZeroHPArray != null && effectWhenZeroHPArray.Value.Any(val => ((NamePropertyData)val).Value != null && ((NamePropertyData)val).Value.ToString().Contains("Summon")))
+        else if(effectAliasWhenZeroHPArray != null && effectAliasWhenZeroHPArray.Value.Any(val => ((NamePropertyData)val).Value != null && ((NamePropertyData)val).Value.ToString().Contains("Summon")))
         {
-            ReplaceSummonEffect(charactersAsset, spawnEventsAsset, levelTargetFiltersAsset, eventActorEffectsAsset, conditionsAsset, effectsAsset, characters, spawnEvent, rndCategory, rndAlias, zoneName, effectWhenZeroHPArray);
+            ReplaceSummonEffect(charactersAsset, spawnEventsAsset, levelTargetFiltersAsset, eventActorEffectsAsset, conditionsAsset, effectsAsset, characters, spawnEvent, rndCategory, rndAlias, zoneName, effectAliasWhenZeroHPArray);
         }
 
-        // Reset spawn on zone reset - For testing. Enemies with SaveType Save will have their state written into the save file. This prevents rerandomizing enemies mid-playthrough without softlocking the game in many cases. Most enemies are spawned the moment you enter the zone so it's very unwieldy to test the game without changing the SaveType. (Exlude spawnEventname M_Maelstrom for the call from FindAndModifyEffects())
-        if(resetAllEnemySpawnsOnLoad && !spawnEventName.Contains("M_Maelstrom"))
+        // Reset spawn on zone reset - For testing. Enemies with SaveType Save will have their state written into the save file. This prevents rerandomizing enemies mid-playthrough without softlocking the game in many cases. Most enemies are spawned the moment you enter the zone so it's very unwieldy to test the game without changing the SaveType. (Exlude summon events for the call from FindAndModifyEffects())
+        if(resetAllEnemySpawnsOnLoad && !zoneName.Contains("Summon"))
         {
             EnumPropertyData saveType = (EnumPropertyData)spawnEvent["SaveType"];
             if(saveType.Value.ToString() == "ESBZoneObjSaveType_Save") saveType.Value = FName.FromString(spawnEventsAsset, "ESBZoneObjSaveType_ResetZone");
@@ -709,7 +725,7 @@ static class Func{
         }
 
         // Block AI for testing
-        if(blockAIForTesting && !spawnEventName.Contains("M_Maelstrom"))
+        if(blockAIForTesting && !zoneName.Contains("Summon"))
         {
             ArrayPropertyData spawnEffectList = (ArrayPropertyData)spawnEvent["SpawnEffectList"];
             if(spawnEffectList.Value == null) spawnEffectList.Value = [];
@@ -719,7 +735,6 @@ static class Func{
         // Save cloned enemy under new name
         newEnemy.Name = FName.FromString(charactersAsset, newEnemyName);
         characters.Add(newEnemy);
-        incrementalID++;
         return newEnemyName;
     }
 
@@ -731,12 +746,18 @@ static class Func{
         foreach(NamePropertyData effect in characterEffectArray.Value)
         {
             string effectName = effect.Value.ToString();
+            if(effectName.Contains("900")) effectName = effectName.Substring(8);
             if(!effectName.Contains("Summon")) continue;
-            if(!RelevantSummonEffectIndices.ContainsKey(effectName)) continue;
+            if(!RelevantSummonEffectIndices.ContainsKey(effectName)) {
+                Log($"Warning: Summon effect {effectName} was required before being indexed");
+                continue;
+            }
+            incrementalEffectID++;
 
+            // Replace effect name in the enemy effect list (or effect chain effect list for BotUpperBody)
             string newEffectName = $"{incrementalEffectID}_{effectName}";
-            NamePropertyData newArrayEffect = (NamePropertyData)effect.Clone();
-            newArrayEffect.Value = FName.FromString(charactersAsset, newEffectName);
+            if(effectName == "M_Bot_SummonBotUpperBody") effect.Value = FName.FromString(effectsAsset, newEffectName);
+            else effect.Value = FName.FromString(charactersAsset, newEffectName);
 
             // Clone original summon effect
             StructPropertyData originalEffect = effects[RelevantSummonEffectIndices[effectName]];
@@ -744,19 +765,31 @@ static class Func{
             newEffect.Name = FName.FromString(effectsAsset, newEffectName);
             ((UInt32PropertyData)newEffect["ID"]).Value = incrementalEffectID;
 
-            // Randomize the summoned enemy
-            StrPropertyData actionValue1 = (StrPropertyData)newEffect["ActionValue1"];
-            if(actionValue1.Value == null) continue;
-            string actionValueStr = actionValue1.Value.ToString();
-            EnemyRank rank = effectName.Contains("Skulling_Summon") ? EnemyRank.Normal : EnemyRank.Animal;
-            string previousAlias = Regex.Replace(actionValueStr.Split("{\"CharacterAlias\":\"")[1], "\".*", $"");
-            string replacementAlias = PickRandomEnemy(previousAlias, "SUMMON", rank, rndCategory, rndAlias);
-            string newEnemyName = ModifyEnemy(charactersAsset, spawnEventsAsset, levelTargetFiltersAsset, eventActorEffectsAsset, conditionsAsset, effectsAsset, previousAlias, replacementAlias, characters, spawnEvent, rndCategory, rndAlias, zoneName);
+            // Randomize summoned enemies (one actionValue per summon)
+            bool chainSummonEffect = true;
+            for(int x = 1; x < 6; x++)
+            {
+                StrPropertyData actionValue = (StrPropertyData)newEffect[$"ActionValue{x}"];
+                if(actionValue.Value == null) continue;
+                chainSummonEffect = false;
+                string actionValueStr = actionValue.Value.ToString();
 
-            string newAction1Value = actionValueStr.Replace(previousAlias, newEnemyName);
-            actionValue1.Value = FString.FromString(newAction1Value, Encoding.UTF8);
-            effects.Add(newEffect);
-            incrementalEffectID++;
+                EnemyRank rank = effectName.Contains("Skulling_Summon") ? EnemyRank.Normal : EnemyRank.Animal;
+                string previousAlias = Regex.Replace(actionValueStr.Split("{\"CharacterAlias\":\"")[1], "\".*", $"");
+                string replacementAlias = PickRandomEnemy(previousAlias, "SUMMON", rank, rndCategory, rndAlias);
+                string newEnemyName = ModifyEnemy(charactersAsset, spawnEventsAsset, levelTargetFiltersAsset, eventActorEffectsAsset, conditionsAsset, effectsAsset, previousAlias, replacementAlias, characters, spawnEvent, rndCategory, rndAlias, zoneName);
+                string newActionValue = actionValueStr.Replace(previousAlias, newEnemyName);
+                actionValue.Value = FString.FromString(newActionValue, Encoding.UTF8);
+            }
+
+            // Add new effects to the table later to avoid modifying the array while looping through it (if an enemy summons an enemy which can summon another enemy)
+            EffectsToAdd.Add(newEffect);
+
+            // Handle summon effects for M_BotUpperBody which is triggered by a different effect through ChainEffectAliasArray
+            if (chainSummonEffect)
+            {
+                ReplaceSummonEffect(charactersAsset, spawnEventsAsset, levelTargetFiltersAsset, eventActorEffectsAsset, conditionsAsset, effectsAsset, characters, spawnEvent, rndCategory, rndAlias, zoneName, (ArrayPropertyData)newEffect["ChainEffectAliasArray"]);
+            }
         }
     }
 
@@ -777,18 +810,79 @@ static class Func{
             if(!effectName.Contains("Summon")) continue;
             if(RelevantSummonEffectIndices.ContainsKey(effectName)) RelevantSummonEffectIndices[effectName] = x;
 
-            // Randomize Maelstrom summons (consistent)
-            if(!"M_Maelstrom_SummonSingle, M_Maelstrom_SummonSingle_AYL, M_Maelstrom_SummonProjectile_Summon, M_Maelstrom_SummonProjectile2_Summon".Contains(effectName)) continue;
+            // Randomize Maelstrom and Marionette summons (consistent)
+            if(!"M_Maelstrom_SummonSingle, M_Maelstrom_SummonSingle_AYL, M_Maelstrom_SummonProjectile_Summon, M_Maelstrom_SummonProjectile2_Summon, M_Marionette_SummonDollHead1, M_Marionette_SummonDollHead2, M_Marionette_SummonDollHead3, M_Marionette_SummonDollHead4, M_Marionette_SummonDollHead5, M_Marionette_SummonDollHead6, M_Marionette_SummonDollHead7, M_Marionette_SummonDollHead8, M_Marionette_SummonDollHead9".Contains(effectName)) continue;
             string zoneName = "Zone_ATL_03_MaelstromSummon";
             if(effectName.Contains("AYL") || effectName.Contains("Projectile2")) zoneName = "Zone_AYL_06_MaelstromSummon";
-            StrPropertyData actionValue1 = (StrPropertyData)row["ActionValue1"];
-            string actionValueStr = actionValue1.Value.ToString();
+            if(effectName.Contains("DollHead")) zoneName = "Zone_SE_08_MarionetteSummon";
+            StrPropertyData actionValue = (StrPropertyData)row["ActionValue1"];
+            string actionValueStr = actionValue.Value.ToString();
             string previousAlias = Regex.Replace(actionValueStr.Split("{\"CharacterAlias\":\"")[1], "\".*", $"");
             string replacementAlias = PickRandomEnemy(previousAlias, "SUMMON", EnemyRank.Animal, rndCategory, rndAlias);
             // Knowlingly pass the effect instead of a spawnEvent since we don't have access to one here. Only the name is used in the function anyway so it doesn't matter
             string newEnemyName = ModifyEnemy(charactersAsset, spawnEventsAsset, levelTargetFiltersAsset, eventActorEffectsAsset, conditionsAsset, effectsAsset, previousAlias, replacementAlias, characters, row, rndCategory, rndAlias, zoneName);
-            string newAction1Value = actionValueStr.Replace(previousAlias, newEnemyName);
-            actionValue1.Value = FString.FromString(newAction1Value, Encoding.UTF8);
+            string newActionValue = actionValueStr.Replace(previousAlias, newEnemyName);
+            actionValue.Value = FString.FromString(newActionValue, Encoding.UTF8);
+        }
+    }
+
+    static void AddEffects(UAsset effectsAsset)
+    {
+        DataTableExport table = (DataTableExport)effectsAsset.Exports[0];
+        List<StructPropertyData> effects = table.Table.Data;
+
+        foreach(StructPropertyData effect in EffectsToAdd)
+        {
+            effects.Add(effect);
+        }
+    }
+
+    static void ModifySoundEvents(UAsset soundEventsAsset)
+    {
+        DataTableExport table = (DataTableExport)soundEventsAsset.Exports[0];
+        List<StructPropertyData> soundEvents = table.Table.Data;
+        StructPropertyData sampleEvent = new() { Name = FName.FromString(soundEventsAsset, "TEMP") };
+
+        // For bosses that have a phase 2 SoundEvent and were placed in an arena with phase 2 music, edit the SoundEvent
+        foreach (StructPropertyData soundEvent in soundEvents)
+        {
+            string soundEventName = soundEvent.Name.Value.ToString();
+            if(soundEventName == "M_HedgeBoarBrute_Phase2") sampleEvent = soundEvent;
+
+            if (BossPhaseSoundEvents.ContainsKey(soundEventName))
+            {
+                string bossName = BossPhaseSoundEvents[soundEventName][0];
+                if(!BossSpawnAllocations.ContainsKey(bossName)) continue;
+
+                string spawnEventName = BossSpawnAllocations[bossName];
+                if(!BossPhaseEventBattleStates.ContainsKey(spawnEventName)) continue;
+
+                ((NamePropertyData)soundEvent["EventBattleState"]).Value = FName.FromString(soundEventsAsset, BossPhaseEventBattleStates[spawnEventName][0]);
+                if(spawnEventName == "ME_06_E_CharS_001") ((StrPropertyData)soundEvent["MainBGMPath"]).Value = FString.FromString("/Game/Sound/SoundAsset/BGMTrack/BGMTrack_Matrix_XI/BGM_ME_ZONE_07.BGM_ME_ZONE_07", Encoding.UTF8);
+            }
+        }
+
+        // Tachy, Raven, Mann & Scarlet need new SoundEvents (if placed in arenas with phase 2 music)
+        // Normally their phase 2 music is triggered through a cutscene
+        List<string> extraSoundEvents = ["M_Tachy_Phase3", "M_Raven_Phase2", "M_Mann_Phase2", "M_Scarlet_Phase2"];
+        foreach(string soundEventName in extraSoundEvents)
+        {
+            string bossName = BossPhaseSoundEvents[soundEventName][0];
+            if(!BossSpawnAllocations.ContainsKey(bossName)) continue;
+
+            string spawnEventName = BossSpawnAllocations[bossName];
+            if(!BossPhaseEventBattleStates.ContainsKey(spawnEventName)) continue;
+
+            if(sampleEvent.Name.Value.ToString() == "TEMP")
+            {
+                Log("ERROR: No sample SoundEvent was indexed!");
+                return;
+            }
+
+            StructPropertyData soundEvent = (StructPropertyData)sampleEvent.Clone();
+            soundEvent.Name = FName.FromString(soundEventsAsset, soundEventName);
+            ((NamePropertyData)soundEvent["EventBattleState"]).Value = FName.FromString(soundEventsAsset, BossPhaseEventBattleStates[spawnEventName][0]);
+            soundEvents.Add(soundEvent);
         }
     }
 

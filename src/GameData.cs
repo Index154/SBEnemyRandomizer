@@ -1,3 +1,5 @@
+using UAssetAPI.PropertyTypes.Structs;
+
 namespace SBEnemyRandomizer.src;
 
 public static class GameData
@@ -1177,7 +1179,8 @@ public static class GameData
         {"M_Maelstrom_SummonSingle_AYL", 0},
         {"M_Maelstrom_SummonProjectile_Summon", 0},
         {"M_Maelstrom_SummonProjectile_Summon_AYL", 0},
-        {"M_Bot_SummonBotUpperBody", 0}        // Currently not working because the effect that summons the enemy is triggered indirectly through this one
+        {"M_Bot_SummonBotUpperBodyReady", 0},        // The effect that summons the enemy is triggered as a chain from this
+        {"M_Bot_SummonBotUpperBody", 0}
     };
 
     public static Dictionary<string, int> BossSpawnIndices = new(){
@@ -1207,12 +1210,48 @@ public static class GameData
         {"WLB_20_E_CharS_022", 0},  // Stalker 2
         {"WLB_10_E_CharS_037", 0},  // RoyalGuard 2
         {"SE_10_E_CharS_001", 0},   // Democrawler
-        {"WLA_10_E_CharS", 0},      // Raven
+        {"WLA_10_E_CharS", 0},      // Raven (WLA_10_E_CharS_252)
         {"Nest_10_E_CharS_003", 0}, // Elder phase 1
         {"Nest_10_E_CharS_007", 0}, // Elder phase 1
         {"Nest_10_E_CharS_006", 0},  // Elder phase 2
     };
 
+    public static Dictionary<string, string[]> BossPhaseSoundEvents = new(){
+        ["M_Opener_Phase2"] = ["DED_M_Opener_01"],
+        ["M_HedgeBoarBrute_Phase2"] = ["WLA_M_HedgeBoarBrute_01"],
+        ["M_Sawshark_Phase2"] = ["UME_M_Sawshark_01"],
+        ["M_SkullJuggernaut_Phase2"] = ["UME_M_SkullJuggernaut_01"],
+        ["M_Tachy_Phase3"] = ["UME_M_Tachy_01"],                            // Not present in vanilla
+        ["M_OpenerWasteland_Phase2"] = ["WLB_M_OpenerWasteland_01"],
+        ["M_SawsharkWasteland_Phase2"] = ["WLB_M_SawsharkWasteland_01"],
+        ["M_WeaponMasterA_Phase2"] = ["SE_M_WeaponMasterA_01"],
+        ["M_Marionette_Phase2"] = ["SE_M_Marionette_01"],
+        ["M_Crawler_Phase3"] = ["SE_M_Crawler_01"],
+        ["M_RavenBeast_Phase3"] = ["XION_M_RavenBeast_01"],
+        ["M_Raven_Phase2"] = ["NST_M_Raven_01"],                            // Not present in vanilla
+        ["M_ElderPhase2_Phase3"] = ["NST_M_ElderPhase2_01"],
+        ["M_Mann_Phase2"] = ["CHAL_XION_M_Mann_01"],                        // Not present in vanilla
+        ["M_Scarlet_Phase2"] = ["CHAL_M_Scarlet_01"],                       // Not present in vanilla
+    };
+
+    public static Dictionary<string, string[]> BossPhaseEventBattleStates = new(){
+        ["DED10_E_CharS_003"] = ["Abaddon_P2"],
+        ["WLA_40_E_CharS_076"] = ["BRUTE_P2"],
+        ["ME_03_E_CharS_018"] = ["P2"],             // Stalker
+        ["ME_05_E_CharS_017"] = ["P2"],             // Juggernaut
+        ["ME_06_E_CharS_001"] = ["BOSS"],           // Tachy
+        ["WLB_50_E_CharS_001"] = ["Abaddon_P2"],
+        ["WLB_20_E_CharS_022"] = ["Stalker_P2"],
+        ["SE_08_E_CharS_004"] = ["P2"],             // Karakuri
+        ["SE_10_E_CharS_001"] = ["P3"],             // Democrawler
+        ["Xion_21_E_CharS_001"] = ["P3"],           // RavenBeast
+        ["WLA_10_E_CharS"] = ["P2"],                // Raven
+        ["Nest_10_E_CharS_006"] = ["ELDER_P3"],     // ElderPhase2
+        ["Exosuit phase 2"] = ["LILY_EXO_P2"],      // Exosuit
+    };
+
     // Lists to modify at runtime for persistent data
     public static Dictionary<string, string[]> BossesToPlaceOnceTemp = [];
+    public static List<StructPropertyData> EffectsToAdd = [];
+    public static Dictionary<string, string> BossSpawnAllocations = [];
 }

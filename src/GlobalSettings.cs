@@ -16,9 +16,9 @@ public class GlobalSettings
     public static float enemyHPMultiplier = 1.0F;
     public static float enemyAttackMultiplier = 1.0F;
     // Testing settings
-    public static string forceReplacementBossName = "NST_M_ElderPhase2_01";
+    public static string forceReplacementBossName = "";
     public static string forceReplacementEnemyName = "";
-    public static string forceReplacementForEvent = "Nest_10_E_CharS_003";
+    public static string forceReplacementForEvent = "";
     public static bool blockAIForTesting = false;
     public static string customZoneNameRestriction = "";
     public static EnemyRank? customRankRestriction = null;
@@ -46,8 +46,8 @@ public class GlobalSettings
     public static bool includeScarlet = false;
 
     public static bool dlcPresent = true;
-    public static uint incrementalID = 990000000;
-    public static uint incrementalEffectID = 9000000;
+    public static uint incrementalID = 989999999;
+    public static uint incrementalEffectID = 8999999;
     public static uint incrementalEventActorEffectID = 10000;
 
     // Use project folder for debugging
@@ -81,6 +81,7 @@ public class GlobalSettings
         "ZoneEventTable",
         "ZoneTriggerTable",
         "EventTheaterTable",
-        "M_Tachy_AI"
+        "M_Tachy_AI",
+        "SoundEventTable",
     ];
 }
