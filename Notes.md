@@ -1,20 +1,7 @@
-Missing battle start SoundEvents:
-    - RoyalGuard A: QUIEL with MainBGMPath "/Game/Sound/SoundAsset/BGMTrack/BGMTrack_E03/BGM_E03_Zone_01.BGM_E03_Zone_01"
-    - Same problem with RoyalGuard B: SHAEL with MainBGMPath "/Game/Sound/SoundAsset/BGMTrack/BGMTrack_E03/BGM_E05_Zone_01.BGM_E05_Zone_01"
-    - Belial: BOSS with MainBGMPath "/Game/Sound/SoundAsset/BGMTrack/BGMTrack_B07/BGM_B07_Zone_04.BGM_B07_Zone_04"
-    => Make the boss spawn with a cloned copy of its default stance, then immediately switch to the regular default stance once the battle starts. Add a soundevent for that stance
-        - Character.DefaultStanceAlias: M_WeaponMasterA_Default_Copy
-        - EventSpawn.EventOnBattle: ZoneEvent
-        - ZoneEvent.Type: ZoneEvent_AttachActorEffect
-        - ZoneEvent.EventAlias: EventActorEffect (usually same as ZoneEvent)
-        - EventActorEffect.ToTarget: ZoneEvent_ActorTargetToTag
-        - EventActorEffect.TargetTagName: EventSpawn.TagName
-        - EventActorEffect.ActorEffectAlias: Effect
-        - Effect.StanceAlias: M_WeaponMasterA_Default
-
 How music is triggered:
     - SoundEventTable contains entries referencing BGMTracks from Game/Sound/SoundAsset/BGMTrack. Some of these events trigger specific eventbattlestates of the track
     - SoundEvents can be triggered by a stance change of an enemy as long as the event has the same name as the stance
+    - SoundEvents can be triggered upon a barrier being enabled or disabled if the event follows the naming format `AreaControlVolumeName_Enable` / `AreaControlVolumeName_Disable`
     - The BGM files under Game/Sound/SoundAsset/BGMTrack contain entries for different battle states. Some of them have conditions for characterAlias and rank of the enemy being fought (?). This is where sound cues are triggered which in turn control which theme is actually played
     - There are also SoundEventLevelSequences which directly reference and trigger SoundEvents and are presumably themselves triggered through LevelSequences of the same name. All SoundEvents with names in full uppercase are likely triggered like this
     - A SoundEvent that sets the BGM state to "Auto" would presumably abide by the conditions defined in the BGMTrack (like characterAlias for specific bosses). SoundEvents that force a certain state seem to not care about these conditions

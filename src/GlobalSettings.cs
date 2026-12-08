@@ -47,7 +47,7 @@ public class GlobalSettings
 
     public static bool dlcPresent = true;
     public static uint incrementalID = 989999999;
-    public static uint incrementalEffectID = 8999999;
+    public static uint incrementalEffectID = 89999999;
     public static uint incrementalEventActorEffectID = 10000;
 
     // Use project folder for debugging

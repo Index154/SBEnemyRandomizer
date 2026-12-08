@@ -11,7 +11,7 @@ Thank you to the developers of third-party software **[Retoc](https://github.com
 * [How to avoid and fix softlocks](#how-to-avoid-and-fix-softlocks)
 * [Compatibility](#compatibility)
 * [Known issues](#known-issues)
-* [Planned fixes, changes & additions (To-do list)](#planned-changes-and-fixes)
+* [Planned changes and fixes](#planned-changes-and-fixes)
 * [For developers](#for-developers)
 
 ## Current state and features
@@ -84,7 +84,6 @@ The randomizer is incompatible with mods that make changes to any of the followi
   - The ending cutscene does not trigger, preventing the player from properly finishing the game
   - The boss replacing Providence has no combat animations. Fixing this would likely require removing the cutscene that plays before the fight but I expect that to cause other problems. **For the time being this boss is currently not being replaced so I suggest not taking Adam's hand**
 - Minor / rare issues:
-  - Some boss battle music triggers are broken: Quiel, Shael and Belial (2nd fight)
   - The enemy on the platform in front of the second power generator for the Hypertube clips into the ground when replaced by a tentacle, preventing you from hitting it with the sword => Todo: Figure out through testing what the spawn event is called and add it to SpecialSpawns list
   - Unidentified Naytiba sometimes freezes in place after certain attacks. You can hit / shoot her to get her to continue fighting => Todo: Figure out the cause
   - The Juggernaut replacement always has its meshScale set to 1.3, probably through the intro cutscene - For some bosses the camera can be troublesome when they're this much larger than normal => Todo: Try removing the cutscene
@@ -125,10 +124,8 @@ The randomizer is incompatible with mods that make changes to any of the followi
     - C: Random music
 
 ## For developers
-Requirements: .NET 8 SDK
-
-Testing with UI: `dotnet run` (uses settings from config.json in project folder)
-
-Faster testing without UI: `dotnet run -- -cli` (uses default GlobalSettings)
-
-Publishing: `dotnet publish -c Release -p:OutputType=WinExe`
+- I will not be accepting AI-generated contributions
+- Build requirements: .NET 8 SDK
+- Testing with UI: `dotnet run` (uses settings from config.json in project folder)
+- Faster testing without UI: `dotnet run -- -cli` (uses default GlobalSettings or optional seed with `-seed=123`)
+- Publishing: `dotnet publish -c Release -p:OutputType=WinExe`

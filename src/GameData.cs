@@ -1218,12 +1218,15 @@ public static class GameData
 
     public static Dictionary<string, string[]> BossPhaseSoundEvents = new(){
         ["M_Opener_Phase2"] = ["DED_M_Opener_01"],
+        ["M_GorillaB_Phase2"] = ["DED_M_GorillaB_01"],
+        ["M_GorillaBBrokenHead_Phase2"] = ["WLA_M_GorillaBBrokenHead_01"],
         ["M_HedgeBoarBrute_Phase2"] = ["WLA_M_HedgeBoarBrute_01"],
         ["M_Sawshark_Phase2"] = ["UME_M_Sawshark_01"],
         ["M_SkullJuggernaut_Phase2"] = ["UME_M_SkullJuggernaut_01"],
         ["M_Tachy_Phase3"] = ["UME_M_Tachy_01"],                            // Not present in vanilla
         ["M_OpenerWasteland_Phase2"] = ["WLB_M_OpenerWasteland_01"],
         ["M_SawsharkWasteland_Phase2"] = ["WLB_M_SawsharkWasteland_01"],
+        ["M_Behemoth_Phase2"] = ["WLB_M_Behemoth_01"],
         ["M_WeaponMasterA_Phase2"] = ["SE_M_WeaponMasterA_01"],
         ["M_Marionette_Phase2"] = ["SE_M_Marionette_01"],
         ["M_Crawler_Phase3"] = ["SE_M_Crawler_01"],
@@ -1234,7 +1237,7 @@ public static class GameData
         ["M_Scarlet_Phase2"] = ["CHAL_M_Scarlet_01"],                       // Not present in vanilla
     };
 
-    public static Dictionary<string, string[]> BossPhaseEventBattleStates = new(){
+    public static Dictionary<string, string[]> BossPhase2EventBattleStates = new(){
         ["DED10_E_CharS_003"] = ["Abaddon_P2"],
         ["WLA_40_E_CharS_076"] = ["BRUTE_P2"],
         ["ME_03_E_CharS_018"] = ["P2"],             // Stalker
@@ -1249,6 +1252,14 @@ public static class GameData
         ["Nest_10_E_CharS_006"] = ["ELDER_P3"],     // ElderPhase2
         ["Exosuit phase 2"] = ["LILY_EXO_P2"],      // Exosuit
     };
+
+    public static Dictionary<string, string> areaCVolSoundEventsToAdd = new(){
+        {"SE_06_AreaCVol_001_Enable", "BOSS"},
+        {"WLA_30_AreaCVol_001_Enable", "QUIEL"},
+        {"WLB_10_AreaCVol_001_Enable", "SHAEL"},
+    };
+
+    public static List<string> stanceChangeSoundEventsToAdd = ["M_Tachy_Phase3", "M_Raven_Phase2", "M_Mann_Phase2", "M_Scarlet_Phase2"];
 
     // Lists to modify at runtime for persistent data
     public static Dictionary<string, string[]> BossesToPlaceOnceTemp = [];

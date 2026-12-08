@@ -746,7 +746,7 @@ static class Func{
         foreach(NamePropertyData effect in characterEffectArray.Value)
         {
             string effectName = effect.Value.ToString();
-            if(effectName.Contains("900")) effectName = effectName.Substring(8);
+            if(effectName.Contains("900")) effectName = effectName.Substring(9);
             if(!effectName.Contains("Summon")) continue;
             if(!RelevantSummonEffectIndices.ContainsKey(effectName)) {
                 Log($"Warning: Summon effect {effectName} was required before being indexed");
@@ -828,6 +828,7 @@ static class Func{
 
     static void AddEffects(UAsset effectsAsset)
     {
+        Log("Adding effects...");
         DataTableExport table = (DataTableExport)effectsAsset.Exports[0];
         List<StructPropertyData> effects = table.Table.Data;
 
@@ -839,6 +840,7 @@ static class Func{
 
     static void ModifySoundEvents(UAsset soundEventsAsset)
     {
+        Log("Modifying soundEvents...");
         DataTableExport table = (DataTableExport)soundEventsAsset.Exports[0];
         List<StructPropertyData> soundEvents = table.Table.Data;
         StructPropertyData sampleEvent = new() { Name = FName.FromString(soundEventsAsset, "TEMP") };
@@ -847,6 +849,7 @@ static class Func{
         foreach (StructPropertyData soundEvent in soundEvents)
         {
             string soundEventName = soundEvent.Name.Value.ToString();
+            // Also collect a sample event to clone for other purposes
             if(soundEventName == "M_HedgeBoarBrute_Phase2") sampleEvent = soundEvent;
 
             if (BossPhaseSoundEvents.ContainsKey(soundEventName))
@@ -855,23 +858,31 @@ static class Func{
                 if(!BossSpawnAllocations.ContainsKey(bossName)) continue;
 
                 string spawnEventName = BossSpawnAllocations[bossName];
-                if(!BossPhaseEventBattleStates.ContainsKey(spawnEventName)) continue;
+                if(!BossPhase2EventBattleStates.ContainsKey(spawnEventName)) continue;
 
-                ((NamePropertyData)soundEvent["EventBattleState"]).Value = FName.FromString(soundEventsAsset, BossPhaseEventBattleStates[spawnEventName][0]);
+                ((NamePropertyData)soundEvent["EventBattleState"]).Value = FName.FromString(soundEventsAsset, BossPhase2EventBattleStates[spawnEventName][0]);
                 if(spawnEventName == "ME_06_E_CharS_001") ((StrPropertyData)soundEvent["MainBGMPath"]).Value = FString.FromString("/Game/Sound/SoundAsset/BGMTrack/BGMTrack_Matrix_XI/BGM_ME_ZONE_07.BGM_ME_ZONE_07", Encoding.UTF8);
             }
         }
 
+        // Add SoundEvents that trigger on barrier activation / battle start for bosses missing their vanilla SoundEvent
+        foreach (KeyValuePair<string, string> kvp in areaCVolSoundEventsToAdd)
+        {
+            StructPropertyData soundEvent = (StructPropertyData)sampleEvent.Clone();
+            soundEvent.Name = FName.FromString(soundEventsAsset, kvp.Key);
+            ((NamePropertyData)soundEvent["EventBattleState"]).Value = FName.FromString(soundEventsAsset, kvp.Value);
+            soundEvents.Add(soundEvent);
+        }
+
         // Tachy, Raven, Mann & Scarlet need new SoundEvents (if placed in arenas with phase 2 music)
         // Normally their phase 2 music is triggered through a cutscene
-        List<string> extraSoundEvents = ["M_Tachy_Phase3", "M_Raven_Phase2", "M_Mann_Phase2", "M_Scarlet_Phase2"];
-        foreach(string soundEventName in extraSoundEvents)
+        foreach(string soundEventName in stanceChangeSoundEventsToAdd)
         {
             string bossName = BossPhaseSoundEvents[soundEventName][0];
             if(!BossSpawnAllocations.ContainsKey(bossName)) continue;
 
             string spawnEventName = BossSpawnAllocations[bossName];
-            if(!BossPhaseEventBattleStates.ContainsKey(spawnEventName)) continue;
+            if(!BossPhase2EventBattleStates.ContainsKey(spawnEventName)) continue;
 
             if(sampleEvent.Name.Value.ToString() == "TEMP")
             {
@@ -881,7 +892,7 @@ static class Func{
 
             StructPropertyData soundEvent = (StructPropertyData)sampleEvent.Clone();
             soundEvent.Name = FName.FromString(soundEventsAsset, soundEventName);
-            ((NamePropertyData)soundEvent["EventBattleState"]).Value = FName.FromString(soundEventsAsset, BossPhaseEventBattleStates[spawnEventName][0]);
+            ((NamePropertyData)soundEvent["EventBattleState"]).Value = FName.FromString(soundEventsAsset, BossPhase2EventBattleStates[spawnEventName][0]);
             soundEvents.Add(soundEvent);
         }
     }
@@ -1018,13 +1029,13 @@ static class Func{
             {
                 // A way to trigger the Tachy death theater event because it's normally tied to a finisher move that doesn't work with replacement bosses
                 StructPropertyData newEvent = (StructPropertyData)row.Clone();
-                newEvent.Name.Value = FString.FromString("CUSTOM_Tachy_Die", Encoding.UTF8);
+                newEvent.Name = FName.FromString(asset, "CUSTOM_Tachy_Die");
                 ((NamePropertyData)newEvent["EventAlias"]).Value = FName.FromString(asset, "CUSTOM_Tachy_Die_Theater");
-                ((UInt32PropertyData)newEvent["ID"]).Value = 9000;
+                ((UInt32PropertyData)newEvent["ID"]).Value = 9001;
                 newEvents.Add(newEvent);
             }
         }
-        foreach(StructPropertyData s in newEvents){ zoneEvents.Add(s); }
+        foreach(StructPropertyData ev in newEvents){ zoneEvents.Add(ev); }
     }
 
     static void ModifyEventTheaters(UAsset asset)
