@@ -18,9 +18,8 @@ Thank you to the developers of third-party software **[Retoc](https://github.com
 - Basic functionality:
   - Replaces most enemies with others of the same "rank" (small, normal and boss / elite)
   - Enemies excluded from randomization:
-    - Providence is not randomized yet due to complex issues. It can replace other bosses though (WIP)
     - Both Maelstrom encounters are neither randomized nor can they replace other bosses. This is due to unsolved balance issues (WIP)
-    - Elder Naytiba phase 1 is excluded from replacing other bosses because it's not a real battle
+    - Elder Naytiba phase 1 is excluded from replacing other bosses because it's not a proper battle
     - Stationary turrets and Hives are neither randomized nor can they replace other enemies. This is because of balance issues, broken AI, problematic hitboxes and spawn points located above gaps
   - Bosses are shuffled instead of being fully randomized as additonal duplicates would cause complex issues (WIP)
   - Balancing: All enemies have their HP, damage, loot drops, detection range and hardmode stat multipliers set to those of whatever enemy they replace. So most enemy encounters retain the same general difficulty as in vanilla
@@ -42,7 +41,6 @@ Thank you to the developers of third-party software **[Retoc](https://github.com
   2. Wait for randomization to finish. Once finished, a mod "SBEnemyRandomizer_P" will be created and placed in your game directory under `.\SB\Content\Paks\~mods`
 6. I **strongly** recommend making backups of your save files before using this mod. **Loading vanilla save files with the randomizer installed WILL permanently softlock them!** You can find your save files by opening this path in your file explorer: `%LOCALAPPDATA%\SB\Saved\SaveGames`
 7. Launch the game. For each randomization, create a new save file or NG+ cycle! Avoid re-randomizing the enemies mid-playthrough unless you're stuck!
-8. Do not take Adam's hand. Providence is currently not replaced
 
 To remove the mod, simply delete the three files with "SBEnemyRandomizer_P" in their name from `StellarBlade\SB\Content\Paks\~mods`. Do note that due to the way enemy spawns work this is likely to softlock all save files you've played on with the enemies randomized.
 
@@ -63,6 +61,7 @@ What this means in practice:
 
 ## Compatibility
 The randomizer is incompatible with mods that make changes to any of the following game files:
+- AchievementTable
 - CharacterTable
 - CharacterMoveTable
 - ConditionTable
@@ -79,20 +78,19 @@ The randomizer is incompatible with mods that make changes to any of the followi
 - ZoneTriggerTable
 
 ## Known issues
-- Major issues:
-  - Exosuit has its AI disabled when replacing Elder phase 2 (probably also when replacing phase 1)
-  - The ending cutscene does not trigger, preventing the player from properly finishing the game
-  - The boss replacing Providence has no combat animations. Fixing this would likely require removing the cutscene that plays before the fight but I expect that to cause other problems. **For the time being this boss is currently not being replaced so I suggest not taking Adam's hand**
-- Minor / rare issues:
+- Minor or rare issues:
   - The enemy on the platform in front of the second power generator for the Hypertube clips into the ground when replaced by a tentacle, preventing you from hitting it with the sword => Todo: Figure out through testing what the spawn event is called and add it to SpecialSpawns list
   - Unidentified Naytiba sometimes freezes in place after certain attacks. You can hit / shoot her to get her to continue fighting => Todo: Figure out the cause
   - The Juggernaut replacement always has its meshScale set to 1.3, probably through the intro cutscene - For some bosses the camera can be troublesome when they're this much larger than normal => Todo: Try removing the cutscene
-  - Mann, Scarlet and Elder phase 2 have broken AI if they are placed in the game more than once because there are a lot of different triggers, conditions and effects tied to their spawn event that are required in order for the phase changes to work. All of these would have to be cloned and modified for every copy of the boss
-  - If the boss replacing Abaddon 2 is also present elsewhere in the Great Desert (or across the entire game? Untested...) then its AI remains disabled after the intro cutscene => Todo: Try removing the cutscene and modify bSpawnToActive + bHidden. Test whether this breaks the sidequest!
+  - Juggernaut should have its meshScale set to 1.3 when replacing other bosses
   - Replacing Maelstrom with a different boss can result in unwinnable situations due to ammo shortage + no way to parry or blink. Placing Maelstrom in an arena where you can walk behind it can also make the fight feel rather unbalanced and clunky. For the time being these bosses are excluded from randomization and replacing others => Todo: Try to add ammo drops to the replacement bosses? (RavenBeast has something like that for reference)
-  - Certain attacks of ElderPhase2 crash the game if there are multiple copies of him in the loaded area I think... => Todo: Figure out the exact cause
-  - Bosses always put a large HP bar at the top of the screen but you can only ever see one of them at a time, preventing you from seeing the one that matters if there are multiple bosses => Todo: Somehow disable this when replacing regular enemies with bosses?
+  - Issues preventing duplication of bosses:
+    - Mann, Scarlet and Elder phase 2 have broken AI if they are placed in the game more than once because there are a lot of different triggers, conditions and effects tied to their spawn event that are required in order for the phase changes to work. All of these would have to be cloned and modified for every copy of the boss
+    - If the boss replacing Abaddon 2 is also present elsewhere in the Great Desert (or across the entire game? Untested...) then its AI remains disabled after the intro cutscene => Todo: Try removing the cutscene and modify bSpawnToActive + bHidden. Test whether this breaks the sidequest!
+    - Certain attacks of ElderPhase2 crash the game if there are multiple copies of him in the loaded area I think... => Todo: Figure out the exact cause
+    - Bosses always put a large HP bar at the top of the screen but you can only ever see one of them at a time, preventing you from seeing the one that matters if there are multiple bosses => Todo: Somehow disable this when replacing regular enemies with bosses?
 - "Non-issues" which I don't plan on fixing:
+  - The option to fuse with Adam is not available when using this mod. Fighting two random bosses in a row is more fun anyway
   - Some boss cutscenes and death animations are missing. This is usually on purpose to avoid gamebreaking issues
   - Most unremoved boss cutscenes are extremely janky looking. I consider this a positive
   - When Mann changes to phase 2 he can sometimes be seen holding two weapons at once for a short duration
@@ -101,31 +99,32 @@ The randomizer is incompatible with mods that make changes to any of the followi
 
 ## Planned changes and fixes
 - High priority:
-  - Fix major issues:
-    - Figure out a way to make the ending cutscene trigger. First determine which cutscene it is, then try triggering it at a different point in time "manually", for example by replacing the "Adam's death" cutscene (if that is even a thing)
-    - Fix shuffled final bosses having their AI disabled => Enable AI through eventOnBattle?
-    - Find a way to supplement missing boss music triggers (see Notes.md)
-    - Try fixing Exosuit replacement animations by removing the intro cutscene. Also make sure the Elder bosses work when replacing it
   - Publish an early release build
 - Low priority:
-  - Fix minor issues: See list above...
-  - Try adding energy shield effect to Cocoon replacements to make them more obvious
+  - Fix minor issues: See list above
+  - Try adding energy shield effect to Cocoon replacements to make them more obvious and interesting
   - More sophisticated enemy scaling to preserve an appropriate level of difficulty that matches the enemy type. Document the level of tankiness and damage output (=> "difficulty rank") of each enemy plus the average stats of each difficulty rank per zone and then use those values as references for the replacements
   - Apply proper scaling to summoned enemies based on the zone of the spawnevent of the summoner
-  - (GUI) Allow disabling the "shuffle bosses" setting (requires many other fixes, see above)
-  - (GUI) A checklist of every enemy type so the user can prevent specific ones from appearing
-  - (GUI) A list of all bosses that lets the user determine how many of them are in the "shuffle pool". If the user reduces the number below the minimum then tell them that empty locations will be filled with random duplicates
+  - Features reliant on duplication of bosses being unproblematic:
+    - The option to replace normal enemies with bosses
+    - Allow disabling the "shuffle bosses" setting (see "Issues preventing duplication of bosses")
+    - A list of all bosses for the user to determine how many of them are in the "shuffle pool". If the user reduces the number below the minimum then tell them that empty locations will be filled with random duplicates
+  - (GUI) A checklist of every enemy type so the user can prevent specific ones from appearing at all
 - Rough ideas:
-  - Make Karakuri minion randomization optional
-  - Options for cross-randomizing of enemies between different ranks (also changing their mesh scale maybe)
   - Boss music setting with these options:
-    - A: Music is based on the location (vanilla behavior)
+    - A: Music is based on the location (current default)
     - B: Music is based on the boss
     - C: Random music
+  - Make Karakuri minion randomization configurable:
+    - Dolls are not replaced
+    - All dolls are replaced by the same enemy
+    - Dolls are replaced by 9 different enemies (current default)
 
 ## For developers
 - I will not be accepting AI-generated contributions
 - Build requirements: .NET 8 SDK
 - Testing with UI: `dotnet run` (uses settings from config.json in project folder)
-- Faster testing without UI: `dotnet run -- -cli` (uses default GlobalSettings or optional seed with `-seed=123`)
+- Faster testing without UI: `dotnet run -- -cli` (uses defaults in GlobalSettings.cs, optionally override seed with `-seed=123`)
 - Publishing: `dotnet publish -c Release -p:OutputType=WinExe`
+- Latest check of retoc version: 08.12.2026 (0.1.5)
+- Latest check of UAssetAPI version: 08.12.2026 (1.1.0)

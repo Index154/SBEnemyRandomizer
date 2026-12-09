@@ -55,8 +55,12 @@ static class Func{
         List<UAsset> assets = LoadTaskList.Select(task => task.Result).ToList();
         if (token.IsCancellationRequested) return;
 
-        // Create temporary boss lists to remove from during shuffle mode randomization
+        // Reset some temporary lists from previous runs
         BossesToPlaceOnceTemp = [];
+        EffectsToAdd = [];
+        BossSpawnAllocations = [];
+
+        // Create temporary boss lists to remove from during shuffle mode randomization
         foreach(KeyValuePair<string, string[]> kvp in EnemiesToPlaceOnce[EnemyRank.Boss])
         {
             BossesToPlaceOnceTemp.Add(kvp.Key, []);
@@ -80,8 +84,8 @@ static class Func{
         // Make modifications
         if(shuffleNPCAppearances) ShuffleNPCAppearances(assets[0]);
         FindAndModifyEffects(assets[0], assets[1], assets[3], assets[4], assets[5], assets[6], rndCategory, rndAlias);
-        RandomizeSpawns(assets[0], assets[1], assets[3], assets[4], assets[5], assets[6], rndCategory, rndAlias, true);
-        RandomizeSpawns(assets[0], assets[2], assets[3], assets[4], assets[5], assets[6], rndCategory, rndAlias, false);
+        RandomizeSpawns(assets[0], assets[1], assets[3], assets[4], assets[5], assets[6], assets[14], rndCategory, rndAlias, true);
+        RandomizeSpawns(assets[0], assets[2], assets[3], assets[4], assets[5], assets[6], assets[14], rndCategory, rndAlias, false);
         AddEffects(assets[6]);
         ModifySoundEvents(assets[13]);
         ModifyCharacterMoves(assets[7]);
@@ -117,12 +121,9 @@ static class Func{
         // Repack modified uassets, convert to game-ready zen format using retoc and move the resulting mod files to the mods folder
         if(noSeed) seed = 0;
         await RetocToZen();
-
-        // Save file reset for testing
-        if(replaceSaveDataOnRun) File.Copy(Environment.ExpandEnvironmentVariables("%userprofile%/Downloads/StellarBladeSave03.sav"), Environment.ExpandEnvironmentVariables("%userprofile%/AppData/Local/SB/Saved/SaveGames/76561198169967897/StellarBladeSave03.sav"), overwrite: true);
     }
 
-    static void RandomizeSpawns(UAsset charactersAsset, UAsset spawnEventsAsset, UAsset levelTargetFiltersAsset, UAsset eventActorEffectsAsset, UAsset conditionsAsset, UAsset effectsAsset, Random rndCategory, Random rndAlias, bool includeBosses)
+    static void RandomizeSpawns(UAsset charactersAsset, UAsset spawnEventsAsset, UAsset levelTargetFiltersAsset, UAsset eventActorEffectsAsset, UAsset conditionsAsset, UAsset effectsAsset, UAsset achievementsAsset, Random rndCategory, Random rndAlias, bool includeBosses)
     {
         Log("Randomizing enemies...");
         DataTableExport spawnEventsTable = (DataTableExport)spawnEventsAsset.Exports[0];
@@ -130,14 +131,12 @@ static class Func{
         DataTableExport charactersTable = (DataTableExport)charactersAsset.Exports[0];
         List<StructPropertyData> characters = charactersTable.Table.Data;
 
-        Dictionary<string, string> consistentReplacements = [];
-
         // Replace regular enemies and collect boss spawn indices
         int x = -1;
         foreach(StructPropertyData row in spawnEvents)
         {
             x++;
-            RandomizeSpawn(charactersAsset, spawnEventsAsset, levelTargetFiltersAsset, eventActorEffectsAsset, conditionsAsset, effectsAsset, rndCategory, rndAlias, false, row, characters, consistentReplacements, x);
+            RandomizeSpawn(charactersAsset, spawnEventsAsset, levelTargetFiltersAsset, eventActorEffectsAsset, conditionsAsset, effectsAsset, achievementsAsset, rndCategory, rndAlias, false, row, characters, x);
         }
         // Replace bosses in a predetermined order so spawns with restrictions can be processed first
         // This step is skipped for the second function execution for NG+ spawn events
@@ -150,12 +149,12 @@ static class Func{
                     Log($"ERROR: Boss spawn {kvp.Key} has no documented index");
                     return;
                 }
-                RandomizeSpawn(charactersAsset, spawnEventsAsset, levelTargetFiltersAsset, eventActorEffectsAsset, conditionsAsset, effectsAsset, rndCategory, rndAlias, true, spawnEvents[kvp.Value], characters, consistentReplacements, x);
+                RandomizeSpawn(charactersAsset, spawnEventsAsset, levelTargetFiltersAsset, eventActorEffectsAsset, conditionsAsset, effectsAsset, achievementsAsset, rndCategory, rndAlias, true, spawnEvents[kvp.Value], characters, x);
             }
         }
     }
 
-    static void RandomizeSpawn(UAsset charactersAsset, UAsset spawnEventsAsset, UAsset levelTargetFiltersAsset, UAsset eventActorEffectsAsset, UAsset conditionsAsset, UAsset effectsAsset, Random rndCategory, Random rndAlias, bool placeBosses, StructPropertyData spawn, List<StructPropertyData> characters, Dictionary<string, string> consistentReplacements, int x)
+    static void RandomizeSpawn(UAsset charactersAsset, UAsset spawnEventsAsset, UAsset levelTargetFiltersAsset, UAsset eventActorEffectsAsset, UAsset conditionsAsset, UAsset effectsAsset, UAsset achievementsAsset, Random rndCategory, Random rndAlias, bool placeBosses, StructPropertyData spawn, List<StructPropertyData> characters, int x)
     {
         ArrayPropertyData characterAliasArray = (ArrayPropertyData)spawn["CharacterAlias"];
         if(characterAliasArray.Value == null || characterAliasArray.Value.Length < 1) return;
@@ -175,6 +174,8 @@ static class Func{
             // The name of the row does not have the number in it so we have to check the SpawnPointName property
             if(((NamePropertyData)spawn["SpawnPointName"]).Value.ToString() == "WLA_10_E_CharS_252") return;
         }
+        // Skip ending cutscene version of ElderPhase1 because it breaks Mann, Scarlet and possibly others
+        if(spawnEventName == "Nest_10_E_CharS_007") return;
 
         // Determine enemy rank
         EnemyRank rank;
@@ -195,12 +196,8 @@ static class Func{
 
         // Determine replacement enemy
         string replacementAlias = "";
-        if(consistentReplacements.ContainsKey(enemyName))
-        {
-            replacementAlias = consistentReplacements[enemyName];
-        }
         // Shufflebosses is currently forced to always be enabled regardless of UI choice
-        else if((shuffleBosses || true) && rank == EnemyRank.Boss)
+        if((shuffleBosses || true) && rank == EnemyRank.Boss)
         {
             replacementAlias = PickShuffleBoss(enemyName, spawnEventName, rndCategory, rndAlias);
         }
@@ -215,21 +212,30 @@ static class Func{
         // Only replace enemies of specific rank for testing (edit all the other events anyway so the enemies can still spawn when testing)
         if(customRankRestriction != null && rank != customRankRestriction) replacementAlias = enemyName;
 
-        // These bosses have two spawn events each so prevent them from being randomized separately
-        if(!consistentReplacements.ContainsKey(enemyName) && enemyName == "NST_M_ElderPhase1_01")
-        {
-            consistentReplacements.Add(enemyName, replacementAlias);
-        }
-
         // Clone and modify the replacement charactertable entry. This is necessary so we can have different scaling for each copy of an enemy. We could add some more checks to reduce some of the duplicate entries this produces but I don't think that's worth the effort
         string newEnemyName = ModifyEnemy(charactersAsset, spawnEventsAsset, levelTargetFiltersAsset, eventActorEffectsAsset, conditionsAsset, effectsAsset, enemyName, replacementAlias, characters, spawn, rndCategory, rndAlias, zone.Value.ToString());
 
-        // Modify the spawn event to spawn the new custom character instead
+        // Log and record boss spawn assignments for SoundEvent fixes later. Also edit "achievements" related to some bosses
         if(rank == EnemyRank.Boss)
         {
-            Log($"{incrementalID - 1} | {spawnEventName}: {enemyName} => {replacementAlias}");
+            Log($"{incrementalID} | {spawnEventName}: {enemyName} => {replacementAlias}");
             if(!BossSpawnAllocations.ContainsKey(replacementAlias)) BossSpawnAllocations.Add(replacementAlias, spawnEventName);
+
+            if (enemyName == "NST_M_ElderPhase2_01")
+            {
+                DataTableExport achievementsTable = (DataTableExport)achievementsAsset.Exports[0];
+                foreach(StructPropertyData ach in achievementsTable.Table.Data)
+                {
+                    // Change target characterAlias for ElderPhase2 kill achievement because it is used as a sort of condition for triggering the ending
+                    if(ach.Name.Value.ToString() == "Kill_Character_NST_M_ElderPhase2_01")
+                    {
+                        ((StrPropertyData)ach["ParamValue1"]).Value = FString.FromString(newEnemyName, Encoding.UTF8);
+                    }
+                }
+            }
         }
+
+        // Modify the spawn event to spawn the new custom character instead
         if(!keepVanilla) characterAlias.Value = FName.FromString(spawnEventsAsset, newEnemyName);
     }
 
@@ -401,7 +407,7 @@ static class Func{
         // Conditional fixes
         // --------------------------------------------------------------------------------------
 
-        // Add immortality if required for a location-based cutscene. Otherwise remove immortality from certain bosses. This effect would usually be removed through a cutscene but we avoid most boss-specific cutscenes because they teleport you to arbitrary coordinates
+        // Add immortality if required for a location-based cutscene. Otherwise remove immortality from certain bosses. This effect would usually be removed through a cutscene but we avoid several boss-specific cutscenes because they teleport you to arbitrary coordinates
         if(SpawnsRequiringImmortality.Contains(spawnEventName)){
             if(!defaultEffectArray.Value.Any(val => ((NamePropertyData)val).Value.ToString() == "Passive_Immortal"))
             {
@@ -513,6 +519,16 @@ static class Func{
                 ConditionTriggerExecType.Value = ConditionTriggerExecType.Value.Append(new NamePropertyData { Value = FName.FromString(spawnEventsAsset, "ESBConditionTriggerExecType_RunTime")}).ToArray();
                 ConditionTriggerExecType.Value = ConditionTriggerExecType.Value.Append(new NamePropertyData { Value = FName.FromString(spawnEventsAsset, "ESBConditionTriggerExecType_RunTime")}).ToArray();
                 ConditionTriggerExecType.Value = ConditionTriggerExecType.Value.Append(new NamePropertyData { Value = FName.FromString(spawnEventsAsset, "ESBConditionTriggerExecType_ToTrue")}).ToArray();
+        }
+
+        // Fix ExoSuit problems: Becomes unresponsive when replacing one of the Elder Phases
+        if(vanillaEnemyName == "NST_M_ExoSuit_01")
+        {
+            // Remove tribe override logic which turns the character from a Monster into an NPC when refusing to take Adam's hand
+            ((ArrayPropertyData)newEnemy["ConditionList_OverrideTribe"]).Value = [];
+            ((ArrayPropertyData)newEnemy["ConditionList_OverrideTribe"]).IsZero = true;
+            ((NamePropertyData)newEnemy["OverrideTribe"]).Value = null;
+            ((NamePropertyData)newEnemy["OverrideTribe"]).IsZero = true;
         }
 
         // Fix Elder Phase 1 replacement problems: Unknown
@@ -876,7 +892,7 @@ static class Func{
 
         // Tachy, Raven, Mann & Scarlet need new SoundEvents (if placed in arenas with phase 2 music)
         // Normally their phase 2 music is triggered through a cutscene
-        foreach(string soundEventName in stanceChangeSoundEventsToAdd)
+        foreach(string soundEventName in StanceChangeSoundEventsToAdd)
         {
             string bossName = BossPhaseSoundEvents[soundEventName][0];
             if(!BossSpawnAllocations.ContainsKey(bossName)) continue;
@@ -1048,7 +1064,9 @@ static class Func{
         // Find and clone a regular theater event to modify
         foreach(StructPropertyData row in eventTheaters)
         {
-            if(row.Name.Value.ToString() == "Xion_Boss_Mann_E_Theater_003")
+            string theaterName = row.Name.Value.ToString();
+
+            if(theaterName == "Xion_Boss_Mann_E_Theater_003")
             {
                 // Create Tachy death theater event because it's normally tied to a finisher move that doesn't work with replacement bosses
                 StructPropertyData newTheater = (StructPropertyData)row.Clone();
@@ -1056,6 +1074,16 @@ static class Func{
                 ((NamePropertyData)newTheater["TheaterAlias"]).Value = FName.FromString(asset, "CUSTOM_Tachy_Die_Theater");
                 ((StrPropertyData)newTheater["TheaterAssetPath"]).Value = FString.FromString("/Game/GameDesign/Level/Theater/Matrix/MatrixXI/ME06/Theaters/MV_ME06_Tachy_Die_Theater.MV_ME06_Tachy_Die_Theater", Encoding.UTF8);
                 newTheaters.Add(newTheater);
+            }
+
+            if(theaterName == "Nest_10_E_Theater_003")
+            {
+                // Replace Adam encounter cutscene with Adam battle "retry" so the player can't choose the other boss
+                ((NamePropertyData)row["TheaterAlias"]).Value = FName.FromString(asset, "MV_Nest_Retry_Elder_Battle");
+                ((StrPropertyData)row["TheaterAssetPath"]).Value = FString.FromString(
+                    "/Game/GameDesign/Level/Theater/Nest/Nest20/Theater/MV_Nest_Retry_Elder_Battle.MV_Nest_Retry_Elder_Battle",
+                    Encoding.UTF8
+                );
             }
         }
         foreach(StructPropertyData s in newTheaters){ eventTheaters.Add(s); }

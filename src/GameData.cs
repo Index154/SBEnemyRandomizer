@@ -298,7 +298,7 @@ public static class GameData
             "DED_M_Opener_01",
             "NST_M_ElderPhase1_01",
             "NST_M_ElderPhase2_01",
-            //"NST_M_ExoSuit_01",       // Replacement currently slightly broken and hard to fix
+            //"NST_M_ExoSuit_01",       // Replacement disabled because it lacks animations on first encounter
             "NST_M_Raven_01",
             "SD_M_HedgeBoarBrute_01",
             "SE_M_Crawler_01",
@@ -513,11 +513,11 @@ public static class GameData
             //"WLA_M_TurretLaserB_01",
             //"WLB_M_TurretLaserB_01",
             //"WLB_M_TurretLaserC_01",
-            "NST_M_VipGuard_01",
-            "NST_M_VipGuard_02",
-            "NST_M_VipGuard_03",
-            "NST_M_VipGuard_04",
-            "NST_M_VipGuard_05"
+            //"NST_M_VipGuard_01",      // There's no point to replacing them
+            //"NST_M_VipGuard_02",
+            //"NST_M_VipGuard_03",
+            //"NST_M_VipGuard_04",
+            //"NST_M_VipGuard_05"
         }},
 
         {EnemyRank.Animal, new[]{
@@ -613,7 +613,7 @@ public static class GameData
             "UME_M_Sawshark_01",
             "UME_M_SkullJuggernaut_01",
             "UME_M_Tachy_01",
-            //"WLAN_M_SkullJuggernaut_01",
+            //"WLAN_M_SkullJuggernaut_01",      // Not sure what this is
             "WLA_M_GorillaBBrokenHead_01",
             "WLA_M_GrubShooterEliteB_01",
             "WLA_M_HedgeBoarBrute_01",
@@ -1212,7 +1212,6 @@ public static class GameData
         {"SE_10_E_CharS_001", 0},   // Democrawler
         {"WLA_10_E_CharS", 0},      // Raven (WLA_10_E_CharS_252)
         {"Nest_10_E_CharS_003", 0}, // Elder phase 1
-        {"Nest_10_E_CharS_007", 0}, // Elder phase 1
         {"Nest_10_E_CharS_006", 0},  // Elder phase 2
     };
 
@@ -1226,16 +1225,20 @@ public static class GameData
         ["M_Tachy_Phase3"] = ["UME_M_Tachy_01"],                            // Not present in vanilla
         ["M_OpenerWasteland_Phase2"] = ["WLB_M_OpenerWasteland_01"],
         ["M_SawsharkWasteland_Phase2"] = ["WLB_M_SawsharkWasteland_01"],
-        ["M_Behemoth_Phase2"] = ["WLB_M_Behemoth_01"],
+        ["M_Behemoth_Phase2"] = ["WLB_M_Behemoth_01"],                      // Not present in vanilla
+        ["M_RoyalGuardFemale_Phase2"] = ["WLB_M_RoyalGuardFemale_01"],      // Not present in vanilla
         ["M_WeaponMasterA_Phase2"] = ["SE_M_WeaponMasterA_01"],
         ["M_Marionette_Phase2"] = ["SE_M_Marionette_01"],
         ["M_Crawler_Phase3"] = ["SE_M_Crawler_01"],
         ["M_RavenBeast_Phase3"] = ["XION_M_RavenBeast_01"],
         ["M_Raven_Phase2"] = ["NST_M_Raven_01"],                            // Not present in vanilla
         ["M_ElderPhase2_Phase3"] = ["NST_M_ElderPhase2_01"],
+        ["M_ExoSuit_Phase2"] = ["NST_M_ExoSuit_01"],                        // Not present in vanilla
         ["M_Mann_Phase2"] = ["CHAL_XION_M_Mann_01"],                        // Not present in vanilla
         ["M_Scarlet_Phase2"] = ["CHAL_M_Scarlet_01"],                       // Not present in vanilla
     };
+
+    public static List<string> StanceChangeSoundEventsToAdd = ["M_Tachy_Phase3", "M_Behemoth_Phase2", "M_RoyalGuardFemale_Phase2", "M_Raven_Phase2", "M_ExoSuit_Phase2", "M_Mann_Phase2", "M_Scarlet_Phase2"];
 
     public static Dictionary<string, string[]> BossPhase2EventBattleStates = new(){
         ["DED10_E_CharS_003"] = ["Abaddon_P2"],
@@ -1250,7 +1253,7 @@ public static class GameData
         ["Xion_21_E_CharS_001"] = ["P3"],           // RavenBeast
         ["WLA_10_E_CharS"] = ["P2"],                // Raven
         ["Nest_10_E_CharS_006"] = ["ELDER_P3"],     // ElderPhase2
-        ["Exosuit phase 2"] = ["LILY_EXO_P2"],      // Exosuit
+        ["Nest_10_E_CharS_004"] = ["LILY_EXO_P2"],      // Exosuit
     };
 
     public static Dictionary<string, string> areaCVolSoundEventsToAdd = new(){
@@ -1258,8 +1261,6 @@ public static class GameData
         {"WLA_30_AreaCVol_001_Enable", "QUIEL"},
         {"WLB_10_AreaCVol_001_Enable", "SHAEL"},
     };
-
-    public static List<string> stanceChangeSoundEventsToAdd = ["M_Tachy_Phase3", "M_Raven_Phase2", "M_Mann_Phase2", "M_Scarlet_Phase2"];
 
     // Lists to modify at runtime for persistent data
     public static Dictionary<string, string[]> BossesToPlaceOnceTemp = [];
