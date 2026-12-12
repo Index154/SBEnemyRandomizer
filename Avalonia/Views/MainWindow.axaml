@@ -1,15 +1,16 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:SBEnemyRandomizer.Avalonia.ViewModels"
+        xmlns:settings="using:SBEnemyRandomizer.src"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         mc:Ignorable="d" d:DesignWidth="640" d:DesignHeight="520"
         x:Class="SBEnemyRandomizer.Avalonia.Views.MainWindow"
         x:DataType="vm:MainViewModel"
         Icon="/Avalonia/Assets/avalonia-logo.ico"
-        Title="SBEnemyRandomizer"
-        Width="750"
-        Height="520">
+        Title="{x:Static settings:GlobalSettings.version}"
+        Width="800"
+        Height="530">
 
     <Design.DataContext>
         <!-- This only sets the DataContext for the previewer in an IDE,
@@ -39,10 +40,10 @@
         </Popup>
 
         <ScrollViewer>
-            <StackPanel Margin="20">
+            <StackPanel Margin="20" Spacing="4">
 
                 <WrapPanel ItemSpacing="8">
-                    <SelectableTextBlock Margin="0 5">Seed:</SelectableTextBlock>
+                    <SelectableTextBlock Margin="0 5" VerticalAlignment="Center">Seed:</SelectableTextBlock>
                     <NumericUpDown Value="{Binding Seed}" Increment="1" FormatString="0" Minimum="-2147483647" Maximum="2147483647" ShowButtonSpinner="False" AllowSpin="False" Width="150" />
                     <SelectableTextBlock Margin="0 5">(0 = Random)</SelectableTextBlock>
                 </WrapPanel>
@@ -50,26 +51,29 @@
                 <CheckBox IsChecked="{Binding BossShuffle}" ToolTip.Tip="Shuffles available bosses without creating additional duplicates" Content="Boss shuffle mode" IsVisible="False"/>
                 <CheckBox IsChecked="{Binding AddMann}" Content="Add Mann to boss pool"/>
                 <CheckBox IsChecked="{Binding AddScarlet}" Content="Add Scarlet to boss pool"/>
-                <CheckBox IsChecked="{Binding BossDupesInOptionalEncounters}" Content="Place duplicate bosses in optional locations (includes tutorial boss encounter)"/>
-                <CheckBox IsChecked="{Binding PreventGunBossesBeforeXion}" ToolTip.Tip="Only disable this for NG+ playthroughs" Content="Prevent bosses requiring the gun from appearing before the gun unlock"/>
+                <CheckBox IsChecked="{Binding BossDupesInOptionalEncounters}" Content="Place duplicate bosses in optional locations"/>
+                <CheckBox IsChecked="{Binding PreventGunBossesBeforeXion}" ToolTip.Tip="Only disable this for NG+ playthroughs" Content="Place bosses that require the gun after the gun unlock"/>
+                <WrapPanel ItemSpacing="8">
+                    <SelectableTextBlock Margin="0 5">Boss music behavior:</SelectableTextBlock>
+                    <ComboBox SelectedIndex="{Binding BossMusicMode}" Width="370">
+                        <ComboBoxItem Content="Based on the location"/>
+                        <ComboBoxItem Content="Based on the placed boss (experimental)"/>
+                        <ComboBoxItem Content="Shuffled randomly (experimental)"/>
+                    </ComboBox>
+                </WrapPanel>
                 <CheckBox IsChecked="{Binding ResetSpawnsOnZoneReset}" ToolTip.Tip="Use this setting if you're softlocked due to missing enemies" Content="Reset spawns on zone reset"/>
                 <CheckBox IsChecked="{Binding ShuffleNPCAppearances}" ToolTip.Tip="Re-randomize with the same seed if an NPC becomes uninteractable" Content="Randomize friendly NPC appearances (experimental)"/>
-                <WrapPanel ItemSpacing="8">
-                    <SelectableTextBlock Margin="0 5">Enemy HP multiplier:</SelectableTextBlock>
-                    <NumericUpDown Value="{Binding EnemyHPMultiplier}" Increment="0.1" FormatString="0.0" Minimum="0" Maximum="999" ShowButtonSpinner="True" AllowSpin="True" Width="150" />
-                </WrapPanel>
-                <WrapPanel ItemSpacing="8">
-                    <SelectableTextBlock Margin="0 5">Enemy attack multiplier:</SelectableTextBlock>
-                    <NumericUpDown Value="{Binding EnemyAttackMultiplier}" Increment="0.1" FormatString="0.0" Minimum="0" Maximum="999" ShowButtonSpinner="True" AllowSpin="True" Width="150" />
-                </WrapPanel>
-                <WrapPanel ItemSpacing="8">
-                    <SelectableTextBlock Margin="0 5">Fishing power multiplier:</SelectableTextBlock>
-                    <NumericUpDown Value="{Binding FishingPowerMultiplier}" Increment="0.1" FormatString="0.0" Minimum="0" Maximum="999" ShowButtonSpinner="True" AllowSpin="True" Width="150" />
-                </WrapPanel>
-                <WrapPanel ItemSpacing="8">
-                    <SelectableTextBlock Margin="0 5">Hive HP multiplier</SelectableTextBlock>
-                    <NumericUpDown Value="{Binding HiveHPMultiplier}" Increment="0.1" FormatString="0.0" Minimum="0" Maximum="999" ShowButtonSpinner="True" AllowSpin="True" Width="150" />
-                </WrapPanel>
+                
+                <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto" ColumnSpacing="20" RowSpacing="0">
+                    <SelectableTextBlock Grid.Row="0" Grid.Column="0" VerticalAlignment="Center">Enemy HP multiplier:</SelectableTextBlock>
+                    <NumericUpDown Value="{Binding EnemyHPMultiplier}" Grid.Row="0" Grid.Column="1" HorizontalAlignment="Left" Increment="0.1" FormatString="0.0" Minimum="0" Maximum="999" ShowButtonSpinner="True" AllowSpin="True" Width="150" />
+                    <SelectableTextBlock Grid.Row="1" Grid.Column="0" VerticalAlignment="Center">Enemy attack multiplier:</SelectableTextBlock>
+                    <NumericUpDown Value="{Binding EnemyAttackMultiplier}" Grid.Row="1" Grid.Column="1" HorizontalAlignment="Left" Increment="0.1" FormatString="0.0" Minimum="0" Maximum="999" ShowButtonSpinner="True" AllowSpin="True" Width="150" />
+                    <SelectableTextBlock Grid.Row="2" Grid.Column="0" VerticalAlignment="Center">Fishing power multiplier:</SelectableTextBlock>
+                    <NumericUpDown Value="{Binding FishingPowerMultiplier}" Grid.Row="2" Grid.Column="1" HorizontalAlignment="Left" Increment="0.1" FormatString="0.0" Minimum="0" Maximum="999" ShowButtonSpinner="True" AllowSpin="True" Width="150" />
+                    <SelectableTextBlock Grid.Row="3" Grid.Column="0" VerticalAlignment="Center">Hive HP multiplier</SelectableTextBlock>
+                    <NumericUpDown Value="{Binding HiveHPMultiplier}" Grid.Row="3" Grid.Column="1" HorizontalAlignment="Left" Increment="0.1" FormatString="0.0" Minimum="0" Maximum="999" ShowButtonSpinner="True" AllowSpin="True" Width="150" />
+                </Grid>
 
             </StackPanel>
         </ScrollViewer>

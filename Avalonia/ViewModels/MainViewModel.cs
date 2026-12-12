@@ -22,6 +22,8 @@ public partial class MainViewModel : ViewModelBase
     [ObservableProperty]
     public bool _preventGunBossesBeforeXion = preventGunBossesBeforeXion;
     [ObservableProperty]
+    public int _bossMusicMode = bossMusicMode;
+    [ObservableProperty]
     public bool _resetSpawnsOnZoneReset = resetAllEnemySpawnsOnLoad;
     [ObservableProperty]
     public bool _shuffleNPCAppearances = shuffleNPCAppearances;
@@ -61,6 +63,9 @@ public partial class MainViewModel : ViewModelBase
                 break;
             case nameof(PreventGunBossesBeforeXion):
                 preventGunBossesBeforeXion = PreventGunBossesBeforeXion;
+                break;
+            case nameof(BossMusicMode):
+                bossMusicMode = BossMusicMode;
                 break;
             case nameof(ResetSpawnsOnZoneReset):
                 resetAllEnemySpawnsOnLoad = ResetSpawnsOnZoneReset;

@@ -31,6 +31,7 @@ public partial class MainWindow : Window
         includeScarlet = s.AddScarlet;
         tryPlaceDuplicatesForAvoidableFights = s.BossDupesInOptionalEncounters;
         preventGunBossesBeforeXion = s.PreventGunBossesBeforeXion;
+        bossMusicMode = s.BossMusicMode;
 
         resetAllEnemySpawnsOnLoad = s.ResetSpawnsOnZoneReset;
         enemyHPMultiplier = s.EnemyHPMultiplier;

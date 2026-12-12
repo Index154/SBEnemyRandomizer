@@ -14,14 +14,14 @@ public static class GameData
     WLAN = Wasteland A Night (idk)
     ATL = Altess Levoire
     ME / UME = Matrix Eleven
-    FA = Forbidden Area (might be unused)
+    FA = Forbidden Area (not the one in Wasteland, might be unused)
     DLC02 = "DLCMatrix13" (idk)
     WLB = Wasteland B / Great Desert
     AYL = Abyss Levoire
     SE = Space Elevator / Spire 4
-    NST / Nest = Nest
+    NST = Nest
     SYJ = Seems to be related to the Nikke DLC based on the enemy spawns
-    LYC = Unknown
+    LYC = ?
 
     The challenge mode bosses all have their own zones. These are all named like "Zone_<Zonecode>_Boss_<Bossname>"
     There are a lot of other zones but I'm pretty sure they don't have any enemy spawns in them or they're simply inaccessible
@@ -1054,7 +1054,9 @@ public static class GameData
             "ATL_03_E_CharS_016",
             "ATL_03_E_CharS_019",
             "ATL_03_E_CharS_020",
-            "ATL_03_E_CharS_023"
+            "ATL_03_E_CharS_023",
+            // Spawn in front of hypertube generator clips into the ground when replaced by tentacle
+            "SE_02_E_CharS_010",
         ]
     };
 
@@ -1125,11 +1127,9 @@ public static class GameData
     public static readonly List<string> SpawnsRequiringImmortality = [
         "WLA_30_E_CharS_025",
         "WLB_10_E_CharS_037",
-        //"SE_04_E_CharS_001",
         "Nest_10_E_CharS_003",
         "Nest_10_E_CharS_004",
         "Nest_10_E_CharS_006",
-        "Nest_10_E_CharS_007"
     ];
 
     public static readonly Dictionary<string, string[]> SpawnsWithEffects = new(){
@@ -1238,7 +1238,7 @@ public static class GameData
         ["M_Scarlet_Phase2"] = ["CHAL_M_Scarlet_01"],                       // Not present in vanilla
     };
 
-    public static List<string> StanceChangeSoundEventsToAdd = ["M_Tachy_Phase3", "M_Behemoth_Phase2", "M_RoyalGuardFemale_Phase2", "M_Raven_Phase2", "M_ExoSuit_Phase2", "M_Mann_Phase2", "M_Scarlet_Phase2"];
+    public static List<string> StanceChangeSoundEventsToAdd = ["M_GorillaB_Phase2", "M_GorillaBBrokenHead_Phase2", "M_Tachy_Phase3", "M_Behemoth_Phase2", "M_RoyalGuardFemale_Phase2", "M_Raven_Phase2", "M_ExoSuit_Phase2", "M_Mann_Phase2", "M_Scarlet_Phase2"];
 
     public static Dictionary<string, string[]> BossPhase2EventBattleStates = new(){
         ["DED10_E_CharS_003"] = ["Abaddon_P2"],
@@ -1256,6 +1256,183 @@ public static class GameData
         ["Nest_10_E_CharS_004"] = ["LILY_EXO_P2"],      // Exosuit
     };
 
+    public static Dictionary<string, BossBGM> BossBGMs = new(){
+        ["CHAL_XION_M_Mann_01"] = new BossBGM(
+            "BGMTrack_D2/BGMTrack_D2_Mann.BGMTrack_D2_Mann",
+            ["INTRO", "BOSS", "P2"],
+            new() { ["M_Mann_Phase2"] = 2 },
+            []
+        ),
+        ["CHAL_M_Scarlet_01"] = new BossBGM(
+            "BGMTrack_NIKKE/BGMTrack_NIKKE_Scarlet.BGMTrack_NIKKE_Scarlet",
+            ["INTRO", "BOSS", "P3"],
+            new() { ["M_Scarlet_Phase2"] = 2 },
+            []
+        ),
+        ["ATL_M_Maelstrom_01"] = new BossBGM(
+            "BGMTrack_LAB/BGM_LAB_Zone_01.BGM_LAB_Zone_01",
+            ["", "BOSS", ""],
+            [],
+            new() { ["Subtitle_ATL03_EncounterBoss"] = [-1, 1] }
+        ),
+        ["AYL_M_Maelstrom_01"] = new BossBGM(
+            "BGMTrack_LAB/BGM_LAB_Zone_01.BGM_LAB_Zone_01",
+            ["", "BOSS", ""],
+            [],
+            new() { ["MV_AYL06_Maelstrom"] = [1, -1] }
+        ),
+        ["DED_M_GrubShooterElite_01"] = new BossBGM(
+            "BGMTrack_F02/BGM_F02_Zone_01.BGM_F02_Zone_01",
+            ["", "BOSS", ""],
+            new() { ["GrubShooter"] = 1 },
+            []
+        ),
+        ["WLA_M_GrubShooterEliteB_01"] = new BossBGM(
+            "BGMTrack_E03/BGM_E03_Zone_01.BGM_E03_Zone_01",
+            ["", "GRUB", ""],
+            new() { ["WASTELAND_GRUBSHOOTER"] = 1 },
+            []
+        ),
+        ["DEDA_M_GrubShooterElite_01"] = new BossBGM(
+            "BGMTrack_F02/BGM_F01_Zone_01.BGM_F01_Zone_01",
+            ["", "BOSS", ""],
+            new() { ["DED40_AreaCVol_001_Enable"] = 1 },
+            []
+        ),
+        ["DED_M_GorillaB_01"] = new BossBGM(
+            "BGMTrack_F02/BGM_F02_Zone_10.BGM_F02_Zone_10",
+            ["", "BOSS", ""],
+            new() { ["GIGAS"] = 1, ["M_GorillaB_Phase2"] = 2 },
+            []
+        ),
+        ["WLA_M_GorillaBBrokenHead_01"] = new BossBGM(
+            "BGMTrack_E03/BGM_E03_Zone_01.BGM_E03_Zone_01",
+            ["", "GIGAS", ""],
+            new() { ["WLA_GIGAS"] = 1, ["M_GorillaBBrokenHead_Phase2"] = 2 },
+            []
+        ),
+        ["DED_M_Opener_01"] = new BossBGM(
+            "BGMTrack_F02/BGM_F02_Zone_01.BGM_F02_Zone_01",
+            ["BOSS_INTRO", "BOSS", "Abaddon_P2"],
+            new() { ["ABADDON_INTRO"] = 0, ["ABADDON"] = 1, ["M_Opener_Phase2"] = 2 },
+            []
+        ),
+        ["WLB_M_OpenerWasteland_01"] = new BossBGM(
+            "BGMTrack_E05/BGM_E05_Zone_01.BGM_E05_Zone_01",
+            ["", "ABADDON", "ABADDON_P2"],
+            new() { ["ABADDON_DESERT"] = 1, ["M_OpenerWasteland_Phase2"] = 2 },
+            []
+        ),
+        ["NST_M_ElderPhase1_01"] = new BossBGM(
+            "BGMTrack_C05/BGM_C05_Zone_01.BGM_C05_Zone_01",
+            ["ELDER_INTRO", "ELDER_P1", ""],
+            new() { ["ELDER_INTRO"] = 0, ["ELDER_P1"] = 1 },
+            []
+        ),
+        ["NST_M_ElderPhase2_01"] = new BossBGM(
+            "BGMTrack_C05/BGM_C05_Zone_01.BGM_C05_Zone_01",
+            ["ELDER_P2_INTRO", "ELDER_P2", "ELDER_P3"],
+            new() { ["ELDER_P2_INTRO"] = 0, ["ELDER_P2_INTRO2"] = 0, ["ELDER_P2"] = 1, ["ELDER_P2_RE"] = 1, ["ELDER_P3"] = 2, ["M_ElderPhase2_Phase3"] = 2 },
+            []
+        ),
+        ["NST_M_ExoSuit_01"] = new BossBGM(
+            "BGMTrack_C05/BGM_C05_Zone_01.BGM_C05_Zone_01",
+            ["LILY_EXO_INTRO", "LILY_EXO_P1", "LILY_EXO_P2"],
+            new() { ["LILY_EXO_P1"] = 1, ["LILY_EXO_P2"] = 2, ["M_ExoSuit_Phase3"] = 2 },
+            []
+        ),
+        ["NST_M_Raven_01"] = new BossBGM(
+            "BGMTrack_C05/BGM_C05_Zone_00.BGM_C05_Zone_00",
+            ["RAVEN", "BOSS", "P2"],
+            new() { ["RAVEN2"] = 0, ["M_Raven_Phase2"] = 2 },
+            new() { ["MV_Nest_Intro"] = [0, 1], ["MV_Nest_RavenBattle"] = [-1, 2] }
+        ),
+        ["SD_M_HedgeBoarBrute_01"] = new BossBGM(
+            "BGMTrack_G03/BGM_G03_Zone_01.BGM_G03_Zone_01",
+            ["INTRO", "BOSS", ""],
+            [],
+            new() { ["MV_SD20_BruteIntro_Master"] = [0, 1] }
+        ),
+        ["WLA_M_HedgeBoarBrute_01"] = new BossBGM(
+            "BGMTrack_E03/BGM_E03_Zone_Sinkhole.BGM_E03_Zone_Sinkhole",
+            ["", "BRUTE", "BRUTE_P2"],
+            new() { ["BRUTE"] = 1, ["M_HedgeBoarBrute_Phase2"] = 2 },
+            []
+        ),
+        ["SE_M_Crawler_01"] = new BossBGM(
+            "BGMTrack_B07/BGM_B07_Zone_10.BGM_B07_Zone_10",
+            ["INTRO", "BOSS", "P3"],
+            new() { ["SE_Zone"] = 1, ["M_Crawler_Phase2"] = 1, ["M_Crawler_Phase3"] = 2 },   // Couldn't find BOSS trigger
+            []
+        ),
+        ["SE_M_Marionette_01"] = new BossBGM(
+            "BGMTrack_B07/BGM_B07_Zone_08.BGM_B07_Zone_08",
+            ["INTRO", "BOSS", "P2"],
+            new() { ["KARAKURI_ENTER"] = 0, ["M_Marionette_Phase2"] = 2 },
+            new() { ["SE08_01_EliteNative_Entrance"] = [0, 1] }
+        ),
+        ["SE_M_WeaponMasterA_01"] = new BossBGM(
+            "BGMTrack_B07/BGM_B07_Zone_04.BGM_B07_Zone_04",
+            ["INTRO", "BOSS", "P2"],
+            new() { /*["SE_06_AreaCVol_001_Enable"] = 1,*/ ["M_WeaponMasterA_Phase2"] = 2, ["M_WeaponMasterA_Phase3"] = 2 },
+            []
+        ),
+        ["SE_M_WeaponMasterB_01"] = new BossBGM(
+            "BGMTrack_B07/BGM_B07_Zone_02.BGM_B07_Zone_02",
+            ["WAVE", "BOSS", ""],
+            new() { ["Zone_SE_03"] = 0, ["BELIAL_01"] = 1 },
+            []
+        ),
+        ["UME_M_Sawshark_01"] = new BossBGM(
+            "BGMTrack_Matrix_XI/BGM_ME_ZONE_03.BGM_ME_ZONE_03",
+            ["INTRO", "BOSS", "P2"],
+            new() { ["STALKER_INTRO"] = 0, ["ME_03_AreaCVol_003_Enable"] = 1, ["M_Sawshark_Phase2"] = 2 },
+            new() { ["MV_ME03_EliteNative_Entrance"] = [0, 1] }
+        ),
+        ["WLB_M_SawsharkWasteland_01"] = new BossBGM(
+            "BGMTrack_E05/BGM_E05_Zone_01.BGM_E05_Zone_01",
+            ["", "STALKER", "STALKER_P2"],
+            new() { ["DESERT_STALKER"] = 1, ["M_SawsharkWasteland_Phase2"] = 2 },
+            []
+        ),
+        ["UME_M_SkullJuggernaut_01"] = new BossBGM(
+            "BGMTrack_Matrix_XI/BGM_ME_ZONE_04.BGM_ME_ZONE_04",
+            ["INTRO", "BOSS", "P2"],
+            new() { ["JUGGERNAUT_INTRO"] = 0, ["M_SkullJuggernaut_Phase2"] = 2 },
+            new() { ["MV_ME05_EliteNative_Entrance_Main"] = [0, 1] }
+        ),
+        ["UME_M_Tachy_01"] = new BossBGM(
+            "BGMTrack_Matrix_XI/BGM_ME_ZONE_06.BGM_ME_ZONE_06",
+            ["INTRO", "BOSS", "BOSS"],  // WARNING - Special case: Tachy Phase 2 uses BOSS as well but with a new BGMTrack (ZONE_07)
+            new() { ["TACHY_INTRO"] = 0, ["M_Tachy_Phase3"] = 2 },
+            new() { ["MV_ME06_Tachy_Entrance_Main"] = [0, 1] }
+        ),
+        ["WLA_M_RoyalGuardFemale_01"] = new BossBGM(
+            "BGMTrack_E03/BGM_E03_Zone_01.BGM_E03_Zone_01",
+            ["", "QUIEL", ""],
+            new() { ["WLA_30_AreaCVol_001_Enable"] = 1 },
+            []
+        ),
+        ["WLB_M_RoyalGuardFemale_01"] = new BossBGM(
+            "BGMTrack_E05/BGM_E05_Zone_01.BGM_E05_Zone_01",
+            ["", "SHAEL", ""],
+            new() { ["WLB_10_AreaCVol_001_Enable"] = 1, ["M_RoyalGuardFemale_Phase2"] = 2 },
+            []
+        ),
+        ["WLB_M_Behemoth_01"] = new BossBGM(
+            "BGMTrack_E05/BGM_E05_Zone_01.BGM_E05_Zone_01",
+            ["", "BEHEMOTH", ""],
+            new() { ["DESERT_BEHEMOTH"] = 1, ["M_Behemoth_Phase2"] = 2 },
+            []
+        ),
+        ["XION_M_RavenBeast_01"] = new BossBGM(
+            "BGMTrack_E04/BGMTrack_E04_Xion_Raven.BGMTrack_E04_Xion_Raven",
+            ["INTRO", "BOSS", "P3"],
+            new() { ["RAVEN_INTRO"] = 0, ["RAVEN_INTRO_02"] = 0, ["RAVEN"] = 1, ["M_RavenBeast_Phase2"] = 2, ["M_RavenBeast_Phase3"] = 2 },
+            []
+        ),
+    };
+
     public static Dictionary<string, string> areaCVolSoundEventsToAdd = new(){
         {"SE_06_AreaCVol_001_Enable", "BOSS"},
         {"WLA_30_AreaCVol_001_Enable", "QUIEL"},
@@ -1265,5 +1442,7 @@ public static class GameData
     // Lists to modify at runtime for persistent data
     public static Dictionary<string, string[]> BossesToPlaceOnceTemp = [];
     public static List<StructPropertyData> EffectsToAdd = [];
-    public static Dictionary<string, string> BossSpawnAllocations = [];
+    public static Dictionary<string, int> soundEventIds = [];
+    public static Dictionary<string, int> soundEventLevelSequenceIds = [];
+    public static List<string> BGMShuffleList = [];
 }

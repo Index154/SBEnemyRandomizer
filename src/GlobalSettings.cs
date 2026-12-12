@@ -10,12 +10,14 @@ public class GlobalSettings
     #else
     public static string gamePath = "";
     #endif
+    public static string version = "SBEnemyRandomizer v1.0";
     // General settings
     public static int seed = 0;
     public static bool shuffleNPCAppearances = false;
     public static bool resetAllEnemySpawnsOnLoad = false;
     public static float enemyHPMultiplier = 1.0F;
     public static float enemyAttackMultiplier = 1.0F;
+    public static int bossMusicMode = 0;    // 0 = Vanilla, 1 = Boss-based, 2 = Random
     // Testing settings
     public static string forceReplacementBossName = "";
     public static string forceReplacementEnemyName = "";
@@ -86,5 +88,6 @@ public class GlobalSettings
         "M_Tachy_AI",
         "SoundEventTable",
         "AchievementTable",
+        "SoundEventLevelSequenceTable",
     ];
 }

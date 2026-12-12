@@ -34,7 +34,6 @@ static class Func{
         int categorySeed = new Random(seed).Next(int.MinValue, int.MaxValue);
         Random rndCategory = new(categorySeed);
         Random rndAlias = new(seed);
-        Log($"Seed: {seed}");
         
         // Load assets
         Log("Loading assets...");
@@ -58,7 +57,6 @@ static class Func{
         // Reset some temporary lists from previous runs
         BossesToPlaceOnceTemp = [];
         EffectsToAdd = [];
-        BossSpawnAllocations = [];
 
         // Create temporary boss lists to remove from during shuffle mode randomization
         foreach(KeyValuePair<string, string[]> kvp in EnemiesToPlaceOnce[EnemyRank.Boss])
@@ -81,13 +79,26 @@ static class Func{
             EnemyCategoriesToPlace[EnemyRank.Boss] = EnemyCategoriesToPlace[EnemyRank.Boss].Where(val => val != "Scarlet").ToArray();
         }
 
+        // Log important settings for redoing the seed
+        Log("----------------------------------------------------------");
+        Log("Used settings");
+        Log("----------------------------------------------------------");
+        Log($"Seed: {seed}");
+        Log($"Include Mann: {includeMann}");
+        Log($"Include Scarlet: {includeScarlet && dlcPresent}");
+        Log($"Place duplicate bosses in optional locations: {tryPlaceDuplicatesForAvoidableFights}");
+        Log($"Prevent bosses requiring gun before gun unlock: {preventGunBossesBeforeXion}");
+        Log("----------------------------------------------------------");
+
         // Make modifications
         if(shuffleNPCAppearances) ShuffleNPCAppearances(assets[0]);
         FindAndModifyEffects(assets[0], assets[1], assets[3], assets[4], assets[5], assets[6], rndCategory, rndAlias);
-        RandomizeSpawns(assets[0], assets[1], assets[3], assets[4], assets[5], assets[6], assets[14], rndCategory, rndAlias, true);
-        RandomizeSpawns(assets[0], assets[2], assets[3], assets[4], assets[5], assets[6], assets[14], rndCategory, rndAlias, false);
+        ParseSoundEvents(assets[13], assets[15]);
+        Log("Randomizing enemies...");
+        RandomizeSpawns(assets[0], assets[1], assets[3], assets[4], assets[5], assets[6], assets[14], assets[13], assets[15], rndCategory, rndAlias, true);
+        Log("Randomizing NG+ enemies...");
+        RandomizeSpawns(assets[0], assets[2], assets[3], assets[4], assets[5], assets[6], assets[14], assets[13], assets[15], rndCategory, rndAlias, false);
         AddEffects(assets[6]);
-        ModifySoundEvents(assets[13]);
         ModifyCharacterMoves(assets[7]);
         ModifySkillActiveSteps(assets[8]);
         ModifyZoneEvents(assets[9]);
@@ -99,7 +110,6 @@ static class Func{
         if (token.IsCancellationRequested) return;
 
         // Save modified uassets
-        Log($"Seed: {seed}");
         Log("Saving changes...");
         List<Task> SaveTaskList = [];
         int i = 0;
@@ -123,9 +133,8 @@ static class Func{
         await RetocToZen();
     }
 
-    static void RandomizeSpawns(UAsset charactersAsset, UAsset spawnEventsAsset, UAsset levelTargetFiltersAsset, UAsset eventActorEffectsAsset, UAsset conditionsAsset, UAsset effectsAsset, UAsset achievementsAsset, Random rndCategory, Random rndAlias, bool includeBosses)
+    static void RandomizeSpawns(UAsset charactersAsset, UAsset spawnEventsAsset, UAsset levelTargetFiltersAsset, UAsset eventActorEffectsAsset, UAsset conditionsAsset, UAsset effectsAsset, UAsset achievementsAsset, UAsset soundEventsAsset, UAsset soundEventLevelSequencesAsset, Random rndCategory, Random rndAlias, bool includeBosses)
     {
-        Log("Randomizing enemies...");
         DataTableExport spawnEventsTable = (DataTableExport)spawnEventsAsset.Exports[0];
         List<StructPropertyData> spawnEvents = spawnEventsTable.Table.Data;
         DataTableExport charactersTable = (DataTableExport)charactersAsset.Exports[0];
@@ -136,7 +145,7 @@ static class Func{
         foreach(StructPropertyData row in spawnEvents)
         {
             x++;
-            RandomizeSpawn(charactersAsset, spawnEventsAsset, levelTargetFiltersAsset, eventActorEffectsAsset, conditionsAsset, effectsAsset, achievementsAsset, rndCategory, rndAlias, false, row, characters, x);
+            RandomizeSpawn(charactersAsset, spawnEventsAsset, levelTargetFiltersAsset, eventActorEffectsAsset, conditionsAsset, effectsAsset, achievementsAsset, soundEventsAsset, soundEventLevelSequencesAsset, rndCategory, rndAlias, false, row, characters, x);
         }
         // Replace bosses in a predetermined order so spawns with restrictions can be processed first
         // This step is skipped for the second function execution for NG+ spawn events
@@ -149,24 +158,18 @@ static class Func{
                     Log($"ERROR: Boss spawn {kvp.Key} has no documented index");
                     return;
                 }
-                RandomizeSpawn(charactersAsset, spawnEventsAsset, levelTargetFiltersAsset, eventActorEffectsAsset, conditionsAsset, effectsAsset, achievementsAsset, rndCategory, rndAlias, true, spawnEvents[kvp.Value], characters, x);
+                RandomizeSpawn(charactersAsset, spawnEventsAsset, levelTargetFiltersAsset, eventActorEffectsAsset, conditionsAsset, effectsAsset, achievementsAsset, soundEventsAsset, soundEventLevelSequencesAsset, rndCategory, rndAlias, true, spawnEvents[kvp.Value], characters, x);
             }
         }
     }
 
-    static void RandomizeSpawn(UAsset charactersAsset, UAsset spawnEventsAsset, UAsset levelTargetFiltersAsset, UAsset eventActorEffectsAsset, UAsset conditionsAsset, UAsset effectsAsset, UAsset achievementsAsset, Random rndCategory, Random rndAlias, bool placeBosses, StructPropertyData spawn, List<StructPropertyData> characters, int x)
+    static void RandomizeSpawn(UAsset charactersAsset, UAsset spawnEventsAsset, UAsset levelTargetFiltersAsset, UAsset eventActorEffectsAsset, UAsset conditionsAsset, UAsset effectsAsset, UAsset achievementsAsset, UAsset soundEventsAsset, UAsset soundEventLevelSequencesAsset, Random rndCategory, Random rndAlias, bool placeBosses, StructPropertyData spawn, List<StructPropertyData> characters, int x)
     {
         ArrayPropertyData characterAliasArray = (ArrayPropertyData)spawn["CharacterAlias"];
         if(characterAliasArray.Value == null || characterAliasArray.Value.Length < 1) return;
         NamePropertyData characterAlias = (NamePropertyData)characterAliasArray.Value[0];
         string enemyName = characterAlias.Value.ToString();
         string spawnEventName = spawn.Name.Value.ToString();
-
-        // Ignore spawn events in irrelevant zones
-        NamePropertyData zone = (NamePropertyData)spawn["Zone"];
-        if(zone.Value == null || RelevantZones.IndexOf(zone.Value.ToString()) == -1) return;
-        // Testing for specific zone
-        if(customZoneNameRestriction != "" && !zone.Value.ToString().Contains(customZoneNameRestriction)) return;
 
         // Skip final Raven hologram. Replacing this spawn leads to the game crashing during the cutscene
         if(spawnEventName == "WLA_10_E_CharS")
@@ -194,6 +197,12 @@ static class Func{
         // For the second execution only replace bosses
         if(placeBosses && rank != EnemyRank.Boss) return;
 
+        // Ignore spawn events in irrelevant zones
+        NamePropertyData zone = (NamePropertyData)spawn["Zone"];
+        if(zone.Value == null || RelevantZones.IndexOf(zone.Value.ToString()) == -1) return;
+        // Testing for specific zone
+        if(customZoneNameRestriction != "" && !zone.Value.ToString().Contains(customZoneNameRestriction)) return;
+
         // Determine replacement enemy
         string replacementAlias = "";
         // Shufflebosses is currently forced to always be enabled regardless of UI choice
@@ -212,15 +221,17 @@ static class Func{
         // Only replace enemies of specific rank for testing (edit all the other events anyway so the enemies can still spawn when testing)
         if(customRankRestriction != null && rank != customRankRestriction) replacementAlias = enemyName;
 
+        // Modify SoundEvents
+        if(rank == EnemyRank.Boss) ModifySoundEvents(soundEventsAsset, soundEventLevelSequencesAsset, enemyName, replacementAlias, spawnEventName);
+
         // Clone and modify the replacement charactertable entry. This is necessary so we can have different scaling for each copy of an enemy. We could add some more checks to reduce some of the duplicate entries this produces but I don't think that's worth the effort
         string newEnemyName = ModifyEnemy(charactersAsset, spawnEventsAsset, levelTargetFiltersAsset, eventActorEffectsAsset, conditionsAsset, effectsAsset, enemyName, replacementAlias, characters, spawn, rndCategory, rndAlias, zone.Value.ToString());
 
-        // Log and record boss spawn assignments for SoundEvent fixes later. Also edit "achievements" related to some bosses
+        //if(rank != EnemyRank.Boss) Log($"{incrementalID} | {spawnEventName}: {enemyName} => {replacementAlias}");
+        // Log boss spawns and edit "achievements" related to some bosses
         if(rank == EnemyRank.Boss)
         {
             Log($"{incrementalID} | {spawnEventName}: {enemyName} => {replacementAlias}");
-            if(!BossSpawnAllocations.ContainsKey(replacementAlias)) BossSpawnAllocations.Add(replacementAlias, spawnEventName);
-
             if (enemyName == "NST_M_ElderPhase2_01")
             {
                 DataTableExport achievementsTable = (DataTableExport)achievementsAsset.Exports[0];
@@ -320,6 +331,9 @@ static class Func{
             // Filter out special conditions
             if(EnemyRequirements["DontPlaceInSpecialSpawns"].Any(category.Contains) && spawnEventCategories["SpecialSpawn"].Any(spawnEventName.Contains)) continue;
             
+            // Filter out healing drones as summoned enemies
+            if(spawnEventName.Contains("Boss_Summon") && category == "BotSupporter") continue;
+
             tempCategories.Add(category);
         }
         string replacementCategory = tempCategories.ElementAt(rndCategory.Next(tempCategories.Count));
@@ -388,6 +402,12 @@ static class Func{
         else if(effectAliasWhenZeroHPArray != null && effectAliasWhenZeroHPArray.Value.Any(val => ((NamePropertyData)val).Value != null && ((NamePropertyData)val).Value.ToString().Contains("Summon")))
         {
             ReplaceSummonEffect(charactersAsset, spawnEventsAsset, levelTargetFiltersAsset, eventActorEffectsAsset, conditionsAsset, effectsAsset, characters, spawnEvent, rndCategory, rndAlias, zoneName, effectAliasWhenZeroHPArray);
+        }
+
+        // Add barrier effect to Cocoon replacements
+        if (characterAlias == "DEDA_M_Cocoon_01")
+        {
+            defaultEffectArray.Value = defaultEffectArray.Value.Append(new NamePropertyData { Value = FName.FromString(charactersAsset, "M_Cocoon_Barrier")}).ToArray();
         }
 
         // Reset spawn on zone reset - For testing. Enemies with SaveType Save will have their state written into the save file. This prevents rerandomizing enemies mid-playthrough without softlocking the game in many cases. Most enemies are spawned the moment you enter the zone so it's very unwieldy to test the game without changing the SaveType. (Exlude summon events for the call from FindAndModifyEffects())
@@ -531,7 +551,7 @@ static class Func{
             ((NamePropertyData)newEnemy["OverrideTribe"]).IsZero = true;
         }
 
-        // Fix Elder Phase 1 replacement problems: Unknown
+        // Fix Elder Phase 1 replacement problems: Unknown, pre-emptive fix
         if(spawnEventName == "Nest_10_E_CharS_003")
         {
             // Change levelTargetFilter to target the new enemy
@@ -544,9 +564,13 @@ static class Func{
                     ((NamePropertyData)row["TargetAlias"]).Value = FName.FromString(levelTargetFiltersAsset, newEnemyName);
                 }
             }
+
+            // Increase HP somewhat so the boss is not too easy. Untested, might need further tweaking
+            ((IntPropertyData)newEnemy["MaxHP"]).Value = (int)Math.Round(((IntPropertyData)newEnemy["MaxHP"]).Value * 2.0F, 0);
+            ((IntPropertyData)newEnemy["MaxShield"]).Value = (int)Math.Round(((IntPropertyData)newEnemy["MaxShield"]).Value * 1.5F, 0);
         }
 
-        // Fix Elder Phase 2 replacement problems: Unknown
+        // Fix Elder Phase 2 replacement problems: Unknown, pre-emptive fix
         if(spawnEventName == "Nest_10_E_CharS_006")
         {
             // Change levelTargetFilter to target the new enemy
@@ -561,7 +585,7 @@ static class Func{
             }
         }
 
-        // Fix Exosuit replacement problems: Unknown
+        // Fix Exosuit replacement problems: Unknown, pre-emptive fix
         if(spawnEventName == "Nest_10_E_CharS_004")
         {
             // Change levelTargetFilter to target the new enemy
@@ -834,7 +858,7 @@ static class Func{
             StrPropertyData actionValue = (StrPropertyData)row["ActionValue1"];
             string actionValueStr = actionValue.Value.ToString();
             string previousAlias = Regex.Replace(actionValueStr.Split("{\"CharacterAlias\":\"")[1], "\".*", $"");
-            string replacementAlias = PickRandomEnemy(previousAlias, "SUMMON", EnemyRank.Animal, rndCategory, rndAlias);
+            string replacementAlias = PickRandomEnemy(previousAlias, "BOSS_SUMMON", EnemyRank.Animal, rndCategory, rndAlias);
             // Knowlingly pass the effect instead of a spawnEvent since we don't have access to one here. Only the name is used in the function anyway so it doesn't matter
             string newEnemyName = ModifyEnemy(charactersAsset, spawnEventsAsset, levelTargetFiltersAsset, eventActorEffectsAsset, conditionsAsset, effectsAsset, previousAlias, replacementAlias, characters, row, rndCategory, rndAlias, zoneName);
             string newActionValue = actionValueStr.Replace(previousAlias, newEnemyName);
@@ -854,63 +878,151 @@ static class Func{
         }
     }
 
-    static void ModifySoundEvents(UAsset soundEventsAsset)
+    static void ParseSoundEvents(UAsset soundEventsAsset, UAsset soundEventLevelSequencesAsset)
     {
-        Log("Modifying soundEvents...");
         DataTableExport table = (DataTableExport)soundEventsAsset.Exports[0];
         List<StructPropertyData> soundEvents = table.Table.Data;
-        StructPropertyData sampleEvent = new() { Name = FName.FromString(soundEventsAsset, "TEMP") };
+        DataTableExport table2 = (DataTableExport)soundEventLevelSequencesAsset.Exports[0];
+        List<StructPropertyData> soundEventLevelSequences = table2.Table.Data;
 
-        // For bosses that have a phase 2 SoundEvent and were placed in an arena with phase 2 music, edit the SoundEvent
+        int x = -1;
+        soundEventIds = [];
         foreach (StructPropertyData soundEvent in soundEvents)
         {
+            x++;
             string soundEventName = soundEvent.Name.Value.ToString();
-            // Also collect a sample event to clone for other purposes
-            if(soundEventName == "M_HedgeBoarBrute_Phase2") sampleEvent = soundEvent;
+            if(!soundEventIds.ContainsKey(soundEventName)) soundEventIds.Add(soundEventName, x);
+        }
 
-            if (BossPhaseSoundEvents.ContainsKey(soundEventName))
+        int y = -1;
+        soundEventLevelSequenceIds = [];
+        foreach (StructPropertyData soundEventLevelSequence in soundEventLevelSequences)
+        {
+            y++;
+            string name = soundEventLevelSequence.Name.Value.ToString();
+            if(!soundEventLevelSequenceIds.ContainsKey(name)) soundEventLevelSequenceIds.Add(name, y);
+        }
+
+        BGMShuffleList = [];
+        foreach(KeyValuePair<string, BossBGM> kvp in BossBGMs)
+        {
+            BGMShuffleList.Add(kvp.Key);
+        }
+    }
+
+    static void ModifySoundEvents(UAsset soundEventsAsset, UAsset soundEventLevelSequencesAsset, string originalAlias, string replacementAlias, string spawnEventName)
+    {
+        DataTableExport table = (DataTableExport)soundEventsAsset.Exports[0];
+        List<StructPropertyData> soundEvents = table.Table.Data;
+        DataTableExport table2 = (DataTableExport)soundEventLevelSequencesAsset.Exports[0];
+        List<StructPropertyData> soundEventLevelSequences = table2.Table.Data;
+
+        // Pick random replacementAlias in random music mode
+        if(bossMusicMode == 2)
+        {
+            List<string> tempShuffleList = [];
+            foreach(string s in BGMShuffleList)
             {
-                string bossName = BossPhaseSoundEvents[soundEventName][0];
-                if(!BossSpawnAllocations.ContainsKey(bossName)) continue;
+                // Try to make sure the replacement music has the same number of phases as the boss
+                if(BossBGMs[replacementAlias].eventBattleStates[2] != "" && BossBGMs[s].eventBattleStates[2] == "") continue;
+                if(BossBGMs[replacementAlias].eventBattleStates[2] == "" && BossBGMs[s].eventBattleStates[2] != "") continue;
+                tempShuffleList.Add(s);
+            }
+            if(tempShuffleList.Count < 1) tempShuffleList = BGMShuffleList;
+            replacementAlias = tempShuffleList[new Random().Next(0, tempShuffleList.Count)];
+            BGMShuffleList.Remove(replacementAlias);
+        }
 
-                string spawnEventName = BossSpawnAllocations[bossName];
-                if(!BossPhase2EventBattleStates.ContainsKey(spawnEventName)) continue;
+        // Go through phase change (stance-based) sound events of the replacement bosses
+        string phaseTargetAlias = bossMusicMode == 0 ? originalAlias : replacementAlias;
+        foreach(KeyValuePair<string, int> ev in BossBGMs[replacementAlias].soundEvents)
+        {
+            if(ev.Key.Contains("Phase"))
+            {
+                // Create missing soundEvents for phase transitions
+                bool cloned = false;
+                StructPropertyData soundEvent;
+                if (soundEventIds.ContainsKey(ev.Key)) soundEvent = soundEvents[soundEventIds[ev.Key]];
+                else
+                {
+                    soundEvent = (StructPropertyData)soundEvents[soundEventIds["M_HedgeBoarBrute_Phase2"]].Clone();
+                    soundEvent.Name = FName.FromString(soundEventsAsset, ev.Key);
+                    cloned = true;
+                }
 
-                ((NamePropertyData)soundEvent["EventBattleState"]).Value = FName.FromString(soundEventsAsset, BossPhase2EventBattleStates[spawnEventName][0]);
-                if(spawnEventName == "ME_06_E_CharS_001") ((StrPropertyData)soundEvent["MainBGMPath"]).Value = FString.FromString("/Game/Sound/SoundAsset/BGMTrack/BGMTrack_Matrix_XI/BGM_ME_ZONE_07.BGM_ME_ZONE_07", Encoding.UTF8);
+                // Only make changes if the boss has a phase 2 music
+                if(BossBGMs[phaseTargetAlias].eventBattleStates[2] == "") continue;
+                ((NamePropertyData)soundEvent["EventBattleState"]).Value = FName.FromString(soundEventsAsset, BossBGMs[phaseTargetAlias].eventBattleStates[2]);
+                
+                // Special case for Tachy - Phase 2 uses a different BGMTrack
+                if(phaseTargetAlias == "UME_M_Tachy_01") ((StrPropertyData)soundEvent["MainBGMPath"]).Value = FString.FromString("/Game/Sound/SoundAsset/BGMTrack/BGMTrack_Matrix_XI/BGM_ME_ZONE_07.BGM_ME_ZONE_07", Encoding.UTF8);
+                if(cloned) soundEvents.Add(soundEvent);
             }
         }
 
-        // Add SoundEvents that trigger on barrier activation / battle start for bosses missing their vanilla SoundEvent
-        foreach (KeyValuePair<string, string> kvp in areaCVolSoundEventsToAdd)
+        // Add soundEvents for bosses missing intro cutscene soundEventLevelSequences (AreaCVol Enable events)
+        // If not in arena-based music mode, also modify all remaining soundEvents for the arena accordingly
+        foreach(KeyValuePair<string, int> ev in BossBGMs[originalAlias].soundEvents)
         {
-            StructPropertyData soundEvent = (StructPropertyData)sampleEvent.Clone();
-            soundEvent.Name = FName.FromString(soundEventsAsset, kvp.Key);
-            ((NamePropertyData)soundEvent["EventBattleState"]).Value = FName.FromString(soundEventsAsset, kvp.Value);
-            soundEvents.Add(soundEvent);
+            if(!ev.Key.Contains("Phase") && (bossMusicMode == 1 || ev.Key.Contains("_Enable")))
+            {
+                // Create extra soundEvents for bosses missing their intro cutscene soundEventLevelSequences
+                bool cloned = false;
+                StructPropertyData soundEvent;
+                if (soundEventIds.ContainsKey(ev.Key)) soundEvent = soundEvents[soundEventIds[ev.Key]];
+                else
+                {
+                    soundEvent = (StructPropertyData)soundEvents[soundEventIds["M_HedgeBoarBrute_Phase2"]].Clone();
+                    soundEvent.Name = FName.FromString(soundEventsAsset, ev.Key);
+                    cloned = true;
+                }
+
+                string eventBattleState = BossBGMs[replacementAlias].eventBattleStates[ev.Value];
+                if(eventBattleState == "") eventBattleState = BossBGMs[replacementAlias].eventBattleStates[1];
+                ((NamePropertyData)soundEvent["EventBattleState"]).Value = FName.FromString(soundEventsAsset, eventBattleState);
+                ((StrPropertyData)soundEvent["MainBGMPath"]).Value = FString.FromString(BossBGMs[replacementAlias].BGMPath, Encoding.UTF8);
+                if(cloned) soundEvents.Add(soundEvent);
+            }
         }
 
-        // Tachy, Raven, Mann & Scarlet need new SoundEvents (if placed in arenas with phase 2 music)
-        // Normally their phase 2 music is triggered through a cutscene
-        foreach(string soundEventName in StanceChangeSoundEventsToAdd)
+        // Stop here if in arena-based music mode
+        if(bossMusicMode == 1) return;
+
+        // Go through soundEventLevelSequences which are cutscene triggers for soundEvents
+        foreach(KeyValuePair<string, List<int>> ev in BossBGMs[originalAlias].levelSequenceTriggers)
         {
-            string bossName = BossPhaseSoundEvents[soundEventName][0];
-            if(!BossSpawnAllocations.ContainsKey(bossName)) continue;
-
-            string spawnEventName = BossSpawnAllocations[bossName];
-            if(!BossPhase2EventBattleStates.ContainsKey(spawnEventName)) continue;
-
-            if(sampleEvent.Name.Value.ToString() == "TEMP")
+            // Change soundEventLevelSequences to reference the correct soundEvents
+            StructPropertyData sequence = soundEventLevelSequences[soundEventLevelSequenceIds[ev.Key]];
+            List<string> sequenceSoundEvents = ["", ""];
+            foreach(KeyValuePair<string, int> sev in BossBGMs[originalAlias].soundEvents)
             {
-                Log("ERROR: No sample SoundEvent was indexed!");
-                return;
+                if(sev.Key.Contains("Phase")) continue;
+                if(sev.Value == ev.Value[0] && sequenceSoundEvents[0] == "") sequenceSoundEvents[0] = sev.Key;
+                if(sev.Value == ev.Value[1] && sequenceSoundEvents[1] == "") sequenceSoundEvents[1] = sev.Key;
             }
 
-            StructPropertyData soundEvent = (StructPropertyData)sampleEvent.Clone();
-            soundEvent.Name = FName.FromString(soundEventsAsset, soundEventName);
-            ((NamePropertyData)soundEvent["EventBattleState"]).Value = FName.FromString(soundEventsAsset, BossPhase2EventBattleStates[spawnEventName][0]);
-            soundEvents.Add(soundEvent);
+            // Add new soundEvents in case the original boss was using generic eventBattleStates (INTRO, BOSS, P2)
+            for(int x = 0; x < 2; x++)
+            {
+                if(ev.Value[x] != -1 && sequenceSoundEvents[x] == "")
+                {
+                    sequenceSoundEvents[x] = $"Custom_{x}_{originalAlias}";
+                    StructPropertyData soundEvent = (StructPropertyData)soundEvents[soundEventIds["M_HedgeBoarBrute_Phase2"]].Clone();
+                    soundEvent.Name = FName.FromString(soundEventsAsset, sequenceSoundEvents[x]);
+
+                    string eventBattleState = BossBGMs[replacementAlias].eventBattleStates[ev.Value[x]];
+                    if(eventBattleState == "") eventBattleState = BossBGMs[replacementAlias].eventBattleStates[1];
+                    ((NamePropertyData)soundEvent["EventBattleState"]).Value = FName.FromString(soundEventsAsset, eventBattleState);
+                    ((StrPropertyData)soundEvent["MainBGMPath"]).Value = FString.FromString(BossBGMs[replacementAlias].BGMPath, Encoding.UTF8);
+                    soundEvents.Add(soundEvent);
+                }
+            }
+
+            ((NamePropertyData)sequence["LevelSequenceBeginSoundEvent"]).Value = ev.Value[0] == -1 ? null : FName.FromString(soundEventLevelSequencesAsset, sequenceSoundEvents[0]);
+            ((NamePropertyData)sequence["LevelSequenceFinishSoundEvent"]).Value = ev.Value[1] == -1 ? null : FName.FromString(soundEventLevelSequencesAsset, sequenceSoundEvents[1]);
         }
+        
+
     }
 
     static void ModifySkillActiveSteps(UAsset asset)
@@ -1220,7 +1332,7 @@ static class Func{
         File.Move($"{tempPath}/{modName}.pak", gamePakPath + $"/~mods/{modName}.pak", overwrite: true);
         File.Move($"{tempPath}/{modName}.ucas", gamePakPath + $"/~mods/{modName}.ucas", overwrite: true);
         File.Move($"{tempPath}/{modName}.utoc", gamePakPath + $"/~mods/{modName}.utoc", overwrite: true);
-        Log("Mod moved to game directory");
+        Log("Finished! Mod moved to game directory!");
     }
 
     static UAsset ReadUAsset(string uAssetPath, Usmap mappings){

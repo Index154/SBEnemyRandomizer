@@ -12,6 +12,7 @@ public class AppSettings
     public bool AddScarlet { get; set; } = false;
     public bool BossDupesInOptionalEncounters { get; set; } = true;
     public bool PreventGunBossesBeforeXion { get; set; } = false;
+    public int BossMusicMode { get; set; } = 0;
     /*public bool SmallToSmall { get; set; } = true;
     public bool SmallToNormal { get; set; } = false;
     public bool SmallToBoss { get; set; } = false;
@@ -61,6 +62,7 @@ public class SettingsService
         settings.AddScarlet = includeScarlet;
         settings.BossDupesInOptionalEncounters = tryPlaceDuplicatesForAvoidableFights;
         settings.PreventGunBossesBeforeXion = preventGunBossesBeforeXion;
+        settings.BossMusicMode = bossMusicMode;
 
         settings.ResetSpawnsOnZoneReset = resetAllEnemySpawnsOnLoad;
         settings.EnemyHPMultiplier = enemyHPMultiplier;
