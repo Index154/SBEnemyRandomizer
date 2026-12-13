@@ -4,7 +4,7 @@ namespace SBEnemyRandomizer.src;
 
 public static class Logger
 {
-    private static readonly string logFile = Path.Combine(logPath, $"{DateTime.Now:yyyy-MM-dd_HH-mm-ss}__{seed}.log");
+    private static readonly string logFile = Path.Combine(logPath, $"{DateTime.Now:yyyy-MM-dd_HH-mm-ss}.log");
 
     public static void Log(string text)
     {

@@ -9,9 +9,9 @@ public class AppSettings
     public int Seed { get; set; } = 0;
     public bool BossShuffle { get; set; } = true;
     public bool AddMann { get; set; } = true;
-    public bool AddScarlet { get; set; } = false;
+    public bool AddScarlet { get; set; } = true;
     public bool BossDupesInOptionalEncounters { get; set; } = true;
-    public bool PreventGunBossesBeforeXion { get; set; } = false;
+    public bool PreventGunBossesBeforeXion { get; set; } = true;
     public int BossMusicMode { get; set; } = 0;
     /*public bool SmallToSmall { get; set; } = true;
     public bool SmallToNormal { get; set; } = false;
@@ -28,8 +28,8 @@ public class AppSettings
     public bool ShuffleNPCAppearances { get; set; } = false;
     public float FishingPowerMultiplier { get; set; } = 1.0F;
     public float HiveHPMultiplier { get; set; } = 1.0F;
-    public double WindowWidth { get; set; } = 600;
-    public double WindowHeight { get; set; } = 700;
+    public double WindowWidth { get; set; } = 800;
+    public double WindowHeight { get; set; } = 530;
     public int WindowX { get; set; } = -1;
     public int WindowY { get; set; } = -1;
 }

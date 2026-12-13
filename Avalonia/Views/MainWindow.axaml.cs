@@ -4,6 +4,7 @@ using Avalonia.Interactivity;
 using Avalonia.Platform;
 using Avalonia.Platform.Storage;
 using SBEnemyRandomizer.src;
+using static SBEnemyRandomizer.src.Logger;
 using static SBEnemyRandomizer.src.GlobalSettings;
 
 namespace SBEnemyRandomizer.Avalonia.Views;
@@ -76,9 +77,9 @@ public partial class MainWindow : Window
             {
                 RandomizerResult.Text = "Game path missing!";
             }
-            else if(files[0].ToString().Contains("/SB.exe"))
+            else if(files[0].Path.ToString().Contains("/SB.exe"))
             {
-                string folder = files[0].Path.ToString().Split("/SB.exe")[0].Split("///")[1];
+                string folder = files[0].Path.ToString().Split("///")[1].Replace("/SB.exe", "");
                 Console.WriteLine(folder);
                 gamePath = folder;
                 folderFound = true;

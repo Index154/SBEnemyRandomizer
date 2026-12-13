@@ -9,7 +9,7 @@
         Icon="/Avalonia/Assets/avalonia-logo.ico"
         Title="Randomizing..."
         Width="250"
-        Height="150">
+        Height="100">
 
     <Design.DataContext>
         <!-- This only sets the DataContext for the previewer in an IDE,

@@ -7,8 +7,10 @@ public class GlobalSettings
 {
     #if DEBUG
     public static string gamePath = "D:/Steam/steamapps/common/StellarBlade";   // Game folder path for cli testing
+    public static bool debugLogging = true;
     #else
     public static string gamePath = "";
+    public static bool debugLogging = false;
     #endif
     public static string version = "SBEnemyRandomizer v1.0.0";
     // General settings
@@ -60,7 +62,7 @@ public class GlobalSettings
     public static readonly string basePath = AppContext.BaseDirectory;
     #endif
     // Relative paths and subfolders
-    public static readonly string gamePakPath = $"{gamePath}/SB/Content/Paks";
+    public static string gamePakPath = "";
     public static readonly string tableSubdirectory = "SB/Content/Local/Data";
     public static readonly string aiSubdirectory = "SB/Content/GameDesign/Combat/BehaviorTree/Monster";
     public static readonly string tempPath = Path.Combine(basePath, "temp");

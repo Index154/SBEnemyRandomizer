@@ -17,6 +17,7 @@ static class Func{
     
     async public static Task Randomizer(IProgress<int>? progress = null, CancellationToken token = default)
     {
+        gamePakPath = $"{gamePath}/SB/Content/Paks";
         Directory.CreateDirectory(unpackTablePath);
         Directory.CreateDirectory(repackTablePath);
         Directory.CreateDirectory(unpackAIPath);
@@ -191,7 +192,7 @@ static class Func{
         // For the first execution of the function: Save boss spawn event indices for ordered replacement later
         if(!placeBosses && rank == EnemyRank.Boss)
         {
-            //Log($"Found boss: {spawnEventName} => {x}");
+            //if(debugLogging) Log($"Found boss: {spawnEventName} => {x}");
             BossSpawnIndices[spawnEventName] = x;
             return;
         }
@@ -228,11 +229,11 @@ static class Func{
         // Clone and modify the replacement charactertable entry. This is necessary so we can have different scaling for each copy of an enemy. We could add some more checks to reduce some of the duplicate entries this produces but I don't think that's worth the effort
         string newEnemyName = ModifyEnemy(charactersAsset, spawnEventsAsset, levelTargetFiltersAsset, eventActorEffectsAsset, conditionsAsset, effectsAsset, enemyName, replacementAlias, characters, spawn, rndCategory, rndAlias, zoneName);
 
-        //if(rank != EnemyRank.Boss) Log($"{incrementalID} | {spawnEventName}: {enemyName} => {replacementAlias}");
+        //if(rank != EnemyRank.Boss && debugLogging) Log($"{incrementalID} | {spawnEventName}: {enemyName} => {replacementAlias}");
         // Log boss spawns and edit "achievements" related to some bosses
         if(rank == EnemyRank.Boss)
         {
-            Log($"{incrementalID} | {spawnEventName}: {enemyName} => {replacementAlias}");
+            if(debugLogging) Log($"{incrementalID} | {spawnEventName}: {enemyName} => {replacementAlias}");
             if(!BossLocations.ContainsKey(replacementAlias)) BossLocations.Add(replacementAlias, zoneName);
             if (enemyName == "NST_M_ElderPhase2_01")
             {
@@ -379,7 +380,8 @@ static class Func{
         ModifyCombatStats(newEnemy, characterAlias, zoneName);
 
         // HP and damage multipliers
-        ((IntPropertyData)newEnemy["MaxHP"]).Value = (int)Math.Round(((IntPropertyData)newEnemy["MaxHP"]).Value * enemyHPMultiplier, 0);
+        float tempMultiplier = vanillaEnemyName == "" ? hiveHPMultiplier : 1.0f;
+        ((IntPropertyData)newEnemy["MaxHP"]).Value = (int)Math.Round(((IntPropertyData)newEnemy["MaxHP"]).Value * enemyHPMultiplier);
         ((FloatPropertyData)newEnemy["PhysicAttackPower"]).Value = ((FloatPropertyData)newEnemy["PhysicAttackPower"]).Value * enemyAttackMultiplier;
         ((FloatPropertyData)newEnemy["RangeAttackPower"]).Value = ((FloatPropertyData)newEnemy["RangeAttackPower"]).Value * enemyAttackMultiplier;
 
@@ -808,10 +810,8 @@ static class Func{
         string rank = ((NamePropertyData)enemy["Rank"]).Value.ToString();
         string enemyName = enemy.Name.Value.ToString();
         List<string> combatStatNames = [
-            // Ints
             "MaxHP",
             "MaxShield",
-            // Floats
             "PhysicAttackPower",
             "RangeAttackPower",
             "ShieldAttackPower",
@@ -827,6 +827,9 @@ static class Func{
         if(zoneName.Contains("DED40")) zoneName = "DED40";
         zoneName = zoneName.Replace("Zone_", "").Replace("Summon_", "");
         zoneName = Regex.Replace(zoneName, @"_.*", "");
+        if(zoneName == "Nest" || zoneName == "Xion") zoneName = "SE";
+        // Circumvent Raven being considered a WLA spawn
+        if(previousAlias == "NST_M_Raven_01") zoneName = "SE";
 
         // Get the average stats for the rank of the replacement enemy in the placement zone
         List<float> statList = AverageEnemyStats[rank][zoneName];
@@ -857,7 +860,7 @@ static class Func{
             }
         }
 
-        // Apply additional multipliers when replacing special StatueA_02 variants (needs testing to see if this is a good idea or not)
+        // Apply additional multipliers when replacing special StatueA_02 variants (need testing to see if this is a good idea or not)
         if(previousAlias.Contains("StatueA") && previousAlias.Contains("_02"))
         {
             ((IntPropertyData)enemy["MaxHP"]).Value = (int)Math.Round(((IntPropertyData)enemy["MaxHP"]).Value * 2.0f);
@@ -961,7 +964,7 @@ static class Func{
             // Maelstrom zone is currently set manually since he is not being randomized
             string zoneName = "ATL";
             if(effectName.Contains("Projectile2") || effectName.Contains("AYL")) zoneName = "AYL";
-            else if(effectName.Contains("Marionette")) zoneName = BossLocations["SE_M_Marionette_01"];
+            else if(effectName.Contains("Marionette") && BossLocations.ContainsKey("SE_M_Marionette_01")) zoneName = BossLocations["SE_M_Marionette_01"];
             zoneName = $"Summon_{zoneName}";
 
             StrPropertyData actionValue = (StrPropertyData)row["ActionValue1"];
@@ -1374,7 +1377,7 @@ static class Func{
                 refAppearance.Value = FName.FromString(asset, replacementAppearance);
                 //NamePropertyData defaultStanceAlias = (NamePropertyData)row["DefaultStanceAlias"];
                 //defaultStanceAlias.Value = FName.FromString(asset, replacementAppearance + "_Default");
-                //Log($"{row.Name.Value}: {refAppearance.Value} => {replacementAppearance}");
+                //if(debugLogging) Log($"{row.Name.Value}: {refAppearance.Value} => {replacementAppearance}");
             };
         }
     }
@@ -1402,7 +1405,9 @@ static class Func{
             Arguments = arguments,
             RedirectStandardOutput = true,
             RedirectStandardError = true,
-            UseShellExecute = false
+            UseShellExecute = false,
+            CreateNoWindow = true,
+            WindowStyle = ProcessWindowStyle.Hidden
         };
         using var process = Process.Start(psi)!;
         string output = await process.StandardOutput.ReadToEndAsync();
