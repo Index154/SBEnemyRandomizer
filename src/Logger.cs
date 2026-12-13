@@ -9,7 +9,7 @@ public static class Logger
     public static void Log(string text)
     {
         Console.WriteLine(text);
-        if(basePath == AppContext.BaseDirectory) {
+        if(basePath == AppContext.BaseDirectory || logToFileForDebug) {
             Directory.CreateDirectory(logPath);
             File.AppendAllText(logFile, $"{text}{Environment.NewLine}");
         }

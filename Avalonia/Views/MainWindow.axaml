@@ -61,7 +61,7 @@
                         <ComboBoxItem Content="Shuffled randomly (experimental)"/>
                     </ComboBox>
                 </WrapPanel>
-                <CheckBox IsChecked="{Binding ResetSpawnsOnZoneReset}" ToolTip.Tip="Use this setting if you're softlocked due to missing enemies" Content="Reset spawns on zone reset"/>
+                <CheckBox IsChecked="{Binding ResetSpawnsOnZoneReset}" ToolTip.Tip="Use this setting if you're softlocked due to missing enemies" Content="Respawn enemies on reset"/>
                 <CheckBox IsChecked="{Binding ShuffleNPCAppearances}" ToolTip.Tip="Re-randomize with the same seed if an NPC becomes uninteractable" Content="Randomize friendly NPC appearances (experimental)"/>
                 
                 <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto" ColumnSpacing="20" RowSpacing="0">

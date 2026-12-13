@@ -92,12 +92,13 @@ static class Func{
 
         // Make modifications
         if(shuffleNPCAppearances) ShuffleNPCAppearances(assets[0]);
-        FindAndModifyEffects(assets[0], assets[1], assets[3], assets[4], assets[5], assets[6], rndCategory, rndAlias);
+        FindEffects(assets[6]);
         ParseSoundEvents(assets[13], assets[15]);
         Log("Randomizing enemies...");
         RandomizeSpawns(assets[0], assets[1], assets[3], assets[4], assets[5], assets[6], assets[14], assets[13], assets[15], rndCategory, rndAlias, true);
         Log("Randomizing NG+ enemies...");
         RandomizeSpawns(assets[0], assets[2], assets[3], assets[4], assets[5], assets[6], assets[14], assets[13], assets[15], rndCategory, rndAlias, false);
+        RandomizeBossSummons(assets[0], assets[1], assets[3], assets[4], assets[5], assets[6], rndCategory, rndAlias);
         AddEffects(assets[6]);
         ModifyCharacterMoves(assets[7]);
         ModifySkillActiveSteps(assets[8]);
@@ -200,7 +201,7 @@ static class Func{
         // Ignore spawn events in irrelevant zones
         NamePropertyData zone = (NamePropertyData)spawn["Zone"];
         if(zone.Value == null || RelevantZones.IndexOf(zone.Value.ToString()) == -1) return;
-        // Testing for specific zone
+        string zoneName = zone.Value.ToString();
         if(customZoneNameRestriction != "" && !zone.Value.ToString().Contains(customZoneNameRestriction)) return;
 
         // Determine replacement enemy
@@ -225,13 +226,14 @@ static class Func{
         if(rank == EnemyRank.Boss) ModifySoundEvents(soundEventsAsset, soundEventLevelSequencesAsset, enemyName, replacementAlias, spawnEventName);
 
         // Clone and modify the replacement charactertable entry. This is necessary so we can have different scaling for each copy of an enemy. We could add some more checks to reduce some of the duplicate entries this produces but I don't think that's worth the effort
-        string newEnemyName = ModifyEnemy(charactersAsset, spawnEventsAsset, levelTargetFiltersAsset, eventActorEffectsAsset, conditionsAsset, effectsAsset, enemyName, replacementAlias, characters, spawn, rndCategory, rndAlias, zone.Value.ToString());
+        string newEnemyName = ModifyEnemy(charactersAsset, spawnEventsAsset, levelTargetFiltersAsset, eventActorEffectsAsset, conditionsAsset, effectsAsset, enemyName, replacementAlias, characters, spawn, rndCategory, rndAlias, zoneName);
 
         //if(rank != EnemyRank.Boss) Log($"{incrementalID} | {spawnEventName}: {enemyName} => {replacementAlias}");
         // Log boss spawns and edit "achievements" related to some bosses
         if(rank == EnemyRank.Boss)
         {
             Log($"{incrementalID} | {spawnEventName}: {enemyName} => {replacementAlias}");
+            if(!BossLocations.ContainsKey(replacementAlias)) BossLocations.Add(replacementAlias, zoneName);
             if (enemyName == "NST_M_ElderPhase2_01")
             {
                 DataTableExport achievementsTable = (DataTableExport)achievementsAsset.Exports[0];
@@ -332,7 +334,7 @@ static class Func{
             if(EnemyRequirements["DontPlaceInSpecialSpawns"].Any(category.Contains) && spawnEventCategories["SpecialSpawn"].Any(spawnEventName.Contains)) continue;
             
             // Filter out healing drones as summoned enemies
-            if(spawnEventName.Contains("Boss_Summon") && category == "BotSupporter") continue;
+            if(spawnEventName.Contains("BOSS_SUMMON") && category == "BotSupporter") continue;
 
             tempCategories.Add(category);
         }
@@ -372,13 +374,10 @@ static class Func{
         {
             newEnemy[property].RawValue = originalEnemy[property].RawValue;
         }
-        // Apply additional scaling to Marionette summons
-        if (zoneName.Contains("MarionetteSummon"))
-        {
-            ((IntPropertyData)newEnemy["MaxHP"]).Value = (int)Math.Round(((IntPropertyData)newEnemy["MaxHP"]).Value * 0.7, 0);
-            ((FloatPropertyData)newEnemy["PhysicAttackPower"]).Value = ((FloatPropertyData)newEnemy["PhysicAttackPower"]).Value * 0.7f;
-            ((FloatPropertyData)newEnemy["RangeAttackPower"]).Value = ((FloatPropertyData)newEnemy["RangeAttackPower"]).Value * 0.7f;
-        }
+
+        // Apply additional corrections to enemy combat stats (only for Animal and Normal ranks)
+        ModifyCombatStats(newEnemy, characterAlias, zoneName);
+
         // HP and damage multipliers
         ((IntPropertyData)newEnemy["MaxHP"]).Value = (int)Math.Round(((IntPropertyData)newEnemy["MaxHP"]).Value * enemyHPMultiplier, 0);
         ((FloatPropertyData)newEnemy["PhysicAttackPower"]).Value = ((FloatPropertyData)newEnemy["PhysicAttackPower"]).Value * enemyAttackMultiplier;
@@ -477,16 +476,18 @@ static class Func{
             }
         }
 
-        // RoyalGuard HP reduction because the fight doesn't deserve to be that long
+        // RoyalGuard HP & Shield reduction because the fight doesn't deserve to be that long
         if(vanillaEnemyName.Contains("RoyalGuardFemale"))
         {
             ((IntPropertyData)newEnemy["MaxHP"]).Value = (int)Math.Round(((IntPropertyData)newEnemy["MaxHP"]).Value * 0.5F, 0);
+            ((IntPropertyData)newEnemy["MaxShield"]).Value = (int)Math.Round(((IntPropertyData)newEnemy["MaxShield"]).Value * 0.5F, 0);
         }
 
-        // RoyalGuard replacement HP increase because the fight should be longer
+        // RoyalGuard replacement HP & Shield increase because the fight should be longer
         if(spawnEventName == "WLA_30_E_CharS_025" || spawnEventName == "WLB_10_E_CharS_037")
         {
-            ((IntPropertyData)newEnemy["MaxHP"]).Value = (int)Math.Round(((IntPropertyData)newEnemy["MaxHP"]).Value * 1.5F, 0);
+            ((IntPropertyData)newEnemy["MaxHP"]).Value = (int)Math.Round(((IntPropertyData)newEnemy["MaxHP"]).Value * 2.0F, 0);
+            ((IntPropertyData)newEnemy["MaxShield"]).Value = (int)Math.Round(((IntPropertyData)newEnemy["MaxShield"]).Value * 2.0F, 0);
         }
 
         // Fix Tachy replacement problems: The death cutscene does not trigger and the quest does not complete
@@ -509,8 +510,12 @@ static class Func{
         }
 
         // Fix Elder Phase 2 problems: Phase changes don't trigger
+        // Also scale down the damage numbers because ElderPhase2 normally has reduced damage compared to other bosses in late game
         if(vanillaEnemyName == "NST_M_ElderPhase2_01")
         {
+            ((FloatPropertyData)newEnemy["PhysicAttackPower"]).Value = ((FloatPropertyData)newEnemy["PhysicAttackPower"]).Value * 0.855f;
+            ((FloatPropertyData)newEnemy["RangeAttackPower"]).Value = ((FloatPropertyData)newEnemy["RangeAttackPower"]).Value * 0.855f;
+
             // Change levelTargetFilter to target the new spawn event so the phase change conditions are functional
             DataTableExport levelTargetFiltersTable = (DataTableExport)levelTargetFiltersAsset.Exports[0];
             List<StructPropertyData> levelTargetFilters = levelTargetFiltersTable.Table.Data;
@@ -552,6 +557,7 @@ static class Func{
         }
 
         // Fix Elder Phase 1 replacement problems: Unknown, pre-emptive fix
+        // Also scale HP & Shield up
         if(spawnEventName == "Nest_10_E_CharS_003")
         {
             // Change levelTargetFilter to target the new enemy
@@ -567,12 +573,16 @@ static class Func{
 
             // Increase HP somewhat so the boss is not too easy. Untested, might need further tweaking
             ((IntPropertyData)newEnemy["MaxHP"]).Value = (int)Math.Round(((IntPropertyData)newEnemy["MaxHP"]).Value * 2.0F, 0);
-            ((IntPropertyData)newEnemy["MaxShield"]).Value = (int)Math.Round(((IntPropertyData)newEnemy["MaxShield"]).Value * 1.5F, 0);
+            ((IntPropertyData)newEnemy["MaxShield"]).Value = (int)Math.Round(((IntPropertyData)newEnemy["MaxShield"]).Value * 2.5F, 0);
         }
 
         // Fix Elder Phase 2 replacement problems: Unknown, pre-emptive fix
+        // Also scale up the damage
         if(spawnEventName == "Nest_10_E_CharS_006")
         {
+            ((FloatPropertyData)newEnemy["PhysicAttackPower"]).Value = 1710.0f;
+            ((FloatPropertyData)newEnemy["RangeAttackPower"]).Value = 1710.0f;
+
             // Change levelTargetFilter to target the new enemy
             DataTableExport levelTargetFiltersTable = (DataTableExport)levelTargetFiltersAsset.Exports[0];
             List<StructPropertyData> levelTargetFilters = levelTargetFiltersTable.Table.Data;
@@ -718,7 +728,7 @@ static class Func{
         // Modify Belial 1 replacement
         if(spawnEventName == "SE_04_E_CharS_001")
         {
-            // Reduce HP a bit since Belial normally escapes at 70% (but don't recude it that much)
+            // Reduce HP a bit since Belial normally escapes at 70% (but don't reduce it that much)
             ((IntPropertyData)newEnemy["MaxHP"]).Value = (int)Math.Round(((IntPropertyData)newEnemy["MaxHP"]).Value * 0.8F, 0);
         }
 
@@ -744,11 +754,14 @@ static class Func{
             ((IntPropertyData)newEnemy["MaxHP"]).Value = (int)Math.Round(((IntPropertyData)newEnemy["MaxHP"]).Value * 0.45F, 0);
         }
 
-        // Resize Gigas and Tachy in specific arenas to prevent them from getting stuck
-        // Doesn't work for RavenBeast arena... MeshScale is reset by the cutscene?
-        if(vanillaEnemyName.Contains("M_GorillaB") && spawnEventCategories["GroundClipping"].Any(spawnEventName.Contains))
+        // Fix SkullJuggernaut replacement problems: Spawns invisible, spawns inactive and triggers problematic cutscenes
+        if(spawnEventName == "ME_05_E_CharS_017")
         {
-            ((FloatPropertyData)newEnemy["MeshScale"]).Value = 0.3F;
+            // These effects are normally removed by the entry cutscene but the cutscene always changes the meshScale of the replacement to 1.3 so I removed it
+            ArrayPropertyData spawnEffectList = (ArrayPropertyData)spawnEvent["SpawnEffectList"];
+            spawnEffectList.Value = spawnEffectList.Value.Where(val => !val.ToString().Contains("M_Common_Stealth")).ToArray();;
+            ((BoolPropertyData)spawnEvent["bHidden"]).Value = false;
+            ((BoolPropertyData)spawnEvent["bSpawnToActive"]).Value = true;
         }
 
         // Fix Raven replacement problems: Phase 2 cutscene breaks combat animations
@@ -764,18 +777,96 @@ static class Func{
                 ConditionTriggerExecType.Value = [ new NamePropertyData { Value = FName.FromString(spawnEventsAsset, "ESBConditionTriggerExecType_RunTime")} ];
         }
 
-        // Block AI for testing
-        if(blockAIForTesting && !zoneName.Contains("Summon"))
+        // Reduce Stalker damage numbers because in vanilla he has lower damage compared to other bosses close to him
+        if (vanillaEnemyName.Contains("Sawshark"))
         {
-            ArrayPropertyData spawnEffectList = (ArrayPropertyData)spawnEvent["SpawnEffectList"];
-            if(spawnEffectList.Value == null) spawnEffectList.Value = [];
-            spawnEffectList.Value = spawnEffectList.Value.Append(new NamePropertyData { Value = FName.FromString(spawnEventsAsset, "BlockAI_Infinite")}).ToArray();
+            ((FloatPropertyData)newEnemy["PhysicAttackPower"]).Value = ((FloatPropertyData)newEnemy["PhysicAttackPower"]).Value * 0.8f;
+            ((FloatPropertyData)newEnemy["RangeAttackPower"]).Value = ((FloatPropertyData)newEnemy["RangeAttackPower"]).Value * 0.8f;
+        }
+
+        // Increase Stalker replacement damage numbers because Stalker has lower damage by default
+        if (characterAlias.Contains("Sawshark"))
+        {
+            ((FloatPropertyData)newEnemy["PhysicAttackPower"]).Value = ((FloatPropertyData)newEnemy["PhysicAttackPower"]).Value * 1.25f;
+            ((FloatPropertyData)newEnemy["RangeAttackPower"]).Value = ((FloatPropertyData)newEnemy["RangeAttackPower"]).Value * 1.25f; 
+        }
+
+        // Block AI for testing
+        if(blockAIForTesting)
+        {
+            defaultEffectArray.Value = defaultEffectArray.Value.Append(new NamePropertyData { Value = FName.FromString(charactersAsset, "BlockAI_Infinite")}).ToArray();
         }
 
         // Save cloned enemy under new name
         newEnemy.Name = FName.FromString(charactersAsset, newEnemyName);
         characters.Add(newEnemy);
         return newEnemyName;
+    }
+
+    static void ModifyCombatStats(StructPropertyData enemy, string previousAlias, string zoneName)
+    {
+        string rank = ((NamePropertyData)enemy["Rank"]).Value.ToString();
+        string enemyName = enemy.Name.Value.ToString();
+        List<string> combatStatNames = [
+            // Ints
+            "MaxHP",
+            "MaxShield",
+            // Floats
+            "PhysicAttackPower",
+            "RangeAttackPower",
+            "ShieldAttackPower",
+            "ShieldBlock",
+            "DamageReductionPerShieldBock"
+        ];
+
+        // Ignore bosses, elites and GrubDashWithBoss (pseudo-elite)
+        if(rank == "Boss" || rank == "Elite" || enemyName == "DEDA_M_GrubDashWithBoss_01") return;
+
+        // Make zone names consistent
+        if(zoneName.Contains("DED") && !zoneName.Contains("DED40")) zoneName = "DED";
+        if(zoneName.Contains("DED40")) zoneName = "DED40";
+        zoneName = zoneName.Replace("Zone_", "").Replace("Summon_", "");
+        zoneName = Regex.Replace(zoneName, @"_.*", "");
+
+        // Get the average stats for the rank of the replacement enemy in the placement zone
+        List<float> statList = AverageEnemyStats[rank][zoneName];
+        for(int x = 0; x < combatStatNames.Count; x++)
+        {
+            if(x < 2) ((IntPropertyData)enemy[combatStatNames[x]]).Value = (int)statList[x];
+            else ((FloatPropertyData)enemy[combatStatNames[x]]).Value = statList[x];
+        }
+
+        // Apply stat multipliers for specific enemy types
+        string matchedCategory = EnemyStatMultipliers.Keys.FirstOrDefault(enemyName.Contains);
+        if (matchedCategory != null)
+        {
+            List<float> statMultipliers = EnemyStatMultipliers[matchedCategory];
+
+            for(int x = 0; x < combatStatNames.Count; x++)
+            {
+                if(x < 2)
+                {
+                    var stat = (IntPropertyData)enemy[combatStatNames[x]];
+                    stat.Value = (int)Math.Round(stat.Value * statMultipliers[x]);
+                }
+                else
+                {
+                    var stat = (FloatPropertyData)enemy[combatStatNames[x]];
+                    stat.Value *= statMultipliers[x];
+                }
+            }
+        }
+
+        // Apply additional multipliers when replacing special StatueA_02 variants (needs testing to see if this is a good idea or not)
+        if(previousAlias.Contains("StatueA") && previousAlias.Contains("_02"))
+        {
+            ((IntPropertyData)enemy["MaxHP"]).Value = (int)Math.Round(((IntPropertyData)enemy["MaxHP"]).Value * 2.0f);
+            ((IntPropertyData)enemy["MaxHP"]).Value = (int)Math.Round(((IntPropertyData)enemy["MaxShield"]).Value * 1.12f);
+            ((FloatPropertyData)enemy["PhysicAttackPower"]).Value = ((FloatPropertyData)enemy["PhysicAttackPower"]).Value * 1.7f;
+            ((FloatPropertyData)enemy["PhysicAttackPower"]).Value = ((FloatPropertyData)enemy["RangeAttackPower"]).Value * 1.7f;
+            ((FloatPropertyData)enemy["PhysicAttackPower"]).Value = ((FloatPropertyData)enemy["ShieldAttackPower"]).Value * 1.08f;
+        }
+
     }
 
     static void ReplaceSummonEffect(UAsset charactersAsset, UAsset spawnEventsAsset, UAsset levelTargetFiltersAsset, UAsset eventActorEffectsAsset, UAsset conditionsAsset, UAsset effectsAsset, List<StructPropertyData> characters, StructPropertyData spawnEvent, Random rndCategory, Random rndAlias, string zoneName, ArrayPropertyData characterEffectArray)
@@ -833,11 +924,9 @@ static class Func{
         }
     }
 
-    static void FindAndModifyEffects(UAsset charactersAsset, UAsset spawnEventsAsset, UAsset levelTargetFiltersAsset, UAsset eventActorEffectsAsset, UAsset conditionsAsset, UAsset effectsAsset, Random rndCategory, Random rndAlias)
+    static void FindEffects(UAsset effectsAsset)
     {
         Log("Parsing summon effects...");
-        DataTableExport charactersTable = (DataTableExport)charactersAsset.Exports[0];
-        List<StructPropertyData> characters = charactersTable.Table.Data;
         DataTableExport table = (DataTableExport)effectsAsset.Exports[0];
         List<StructPropertyData> effects = table.Table.Data;
 
@@ -849,20 +938,39 @@ static class Func{
             string effectName = row.Name.Value.ToString();
             if(!effectName.Contains("Summon")) continue;
             if(RelevantSummonEffectIndices.ContainsKey(effectName)) RelevantSummonEffectIndices[effectName] = x;
+        }
+    }
 
-            // Randomize Maelstrom and Marionette summons (consistent)
-            if(!"M_Maelstrom_SummonSingle, M_Maelstrom_SummonSingle_AYL, M_Maelstrom_SummonProjectile_Summon, M_Maelstrom_SummonProjectile2_Summon, M_Marionette_SummonDollHead1, M_Marionette_SummonDollHead2, M_Marionette_SummonDollHead3, M_Marionette_SummonDollHead4, M_Marionette_SummonDollHead5, M_Marionette_SummonDollHead6, M_Marionette_SummonDollHead7, M_Marionette_SummonDollHead8, M_Marionette_SummonDollHead9".Contains(effectName)) continue;
-            string zoneName = "Zone_ATL_03_MaelstromSummon";
-            if(effectName.Contains("AYL") || effectName.Contains("Projectile2")) zoneName = "Zone_AYL_06_MaelstromSummon";
-            if(effectName.Contains("DollHead")) zoneName = "Zone_SE_08_MarionetteSummon";
+    static void RandomizeBossSummons(UAsset charactersAsset, UAsset spawnEventsAsset, UAsset levelTargetFiltersAsset, UAsset eventActorEffectsAsset, UAsset conditionsAsset, UAsset effectsAsset, Random rndCategory, Random rndAlias)
+    {
+        Log("Replacing boss summons...");
+        DataTableExport charactersTable = (DataTableExport)charactersAsset.Exports[0];
+        List<StructPropertyData> characters = charactersTable.Table.Data;
+        DataTableExport table = (DataTableExport)effectsAsset.Exports[0];
+        List<StructPropertyData> effects = table.Table.Data;
+
+        // Randomize Maelstrom and Marionette summons (consistent)
+        foreach(StructPropertyData row in effects)
+        {
+            string effectName = row.Name.Value.ToString();
+            if(!effectName.Contains("Summon")) continue;
+            if(!effectName.Contains("Marionette_Summon") && !effectName.Contains("Maelstrom_Summon")) continue;
+            if(effectName.Contains("ChainCheck") || effectName.Contains("SummonLoop")) continue;
+
+            // Check which zone the boss is in to ensure proper summon stat scaling
+            // Maelstrom zone is currently set manually since he is not being randomized
+            string zoneName = "ATL";
+            if(effectName.Contains("Projectile2") || effectName.Contains("AYL")) zoneName = "AYL";
+            else if(effectName.Contains("Marionette")) zoneName = BossLocations["SE_M_Marionette_01"];
+            zoneName = $"Summon_{zoneName}";
+
             StrPropertyData actionValue = (StrPropertyData)row["ActionValue1"];
             string actionValueStr = actionValue.Value.ToString();
             string previousAlias = Regex.Replace(actionValueStr.Split("{\"CharacterAlias\":\"")[1], "\".*", $"");
             string replacementAlias = PickRandomEnemy(previousAlias, "BOSS_SUMMON", EnemyRank.Animal, rndCategory, rndAlias);
-            // Knowlingly pass the effect instead of a spawnEvent since we don't have access to one here. Only the name is used in the function anyway so it doesn't matter
+            // Knowlingly pass the effect instead of a spawnEvent. Only the name is used in the function so it doesn't matter
             string newEnemyName = ModifyEnemy(charactersAsset, spawnEventsAsset, levelTargetFiltersAsset, eventActorEffectsAsset, conditionsAsset, effectsAsset, previousAlias, replacementAlias, characters, row, rndCategory, rndAlias, zoneName);
-            string newActionValue = actionValueStr.Replace(previousAlias, newEnemyName);
-            actionValue.Value = FString.FromString(newActionValue, Encoding.UTF8);
+            actionValue.Value = FString.FromString(actionValueStr.Replace(previousAlias, newEnemyName), Encoding.UTF8);
         }
     }
 
@@ -886,21 +994,21 @@ static class Func{
         List<StructPropertyData> soundEventLevelSequences = table2.Table.Data;
 
         int x = -1;
-        soundEventIds = [];
+        SoundEventIds = [];
         foreach (StructPropertyData soundEvent in soundEvents)
         {
             x++;
             string soundEventName = soundEvent.Name.Value.ToString();
-            if(!soundEventIds.ContainsKey(soundEventName)) soundEventIds.Add(soundEventName, x);
+            if(!SoundEventIds.ContainsKey(soundEventName)) SoundEventIds.Add(soundEventName, x);
         }
 
         int y = -1;
-        soundEventLevelSequenceIds = [];
+        SoundEventLevelSequenceIds = [];
         foreach (StructPropertyData soundEventLevelSequence in soundEventLevelSequences)
         {
             y++;
             string name = soundEventLevelSequence.Name.Value.ToString();
-            if(!soundEventLevelSequenceIds.ContainsKey(name)) soundEventLevelSequenceIds.Add(name, y);
+            if(!SoundEventLevelSequenceIds.ContainsKey(name)) SoundEventLevelSequenceIds.Add(name, y);
         }
 
         BGMShuffleList = [];
@@ -926,6 +1034,8 @@ static class Func{
                 // Try to make sure the replacement music has the same number of phases as the boss
                 if(BossBGMs[replacementAlias].eventBattleStates[2] != "" && BossBGMs[s].eventBattleStates[2] == "") continue;
                 if(BossBGMs[replacementAlias].eventBattleStates[2] == "" && BossBGMs[s].eventBattleStates[2] != "") continue;
+                // Avoid replacing it with a duplicate of the same boss - unimplemented
+                //if(enemyName.Contains(s)) continue;
                 tempShuffleList.Add(s);
             }
             if(tempShuffleList.Count < 1) tempShuffleList = BGMShuffleList;
@@ -942,10 +1052,10 @@ static class Func{
                 // Create missing soundEvents for phase transitions
                 bool cloned = false;
                 StructPropertyData soundEvent;
-                if (soundEventIds.ContainsKey(ev.Key)) soundEvent = soundEvents[soundEventIds[ev.Key]];
+                if (SoundEventIds.ContainsKey(ev.Key)) soundEvent = soundEvents[SoundEventIds[ev.Key]];
                 else
                 {
-                    soundEvent = (StructPropertyData)soundEvents[soundEventIds["M_HedgeBoarBrute_Phase2"]].Clone();
+                    soundEvent = (StructPropertyData)soundEvents[SoundEventIds["M_HedgeBoarBrute_Phase2"]].Clone();
                     soundEvent.Name = FName.FromString(soundEventsAsset, ev.Key);
                     cloned = true;
                 }
@@ -969,10 +1079,10 @@ static class Func{
                 // Create extra soundEvents for bosses missing their intro cutscene soundEventLevelSequences
                 bool cloned = false;
                 StructPropertyData soundEvent;
-                if (soundEventIds.ContainsKey(ev.Key)) soundEvent = soundEvents[soundEventIds[ev.Key]];
+                if (SoundEventIds.ContainsKey(ev.Key)) soundEvent = soundEvents[SoundEventIds[ev.Key]];
                 else
                 {
-                    soundEvent = (StructPropertyData)soundEvents[soundEventIds["M_HedgeBoarBrute_Phase2"]].Clone();
+                    soundEvent = (StructPropertyData)soundEvents[SoundEventIds["M_HedgeBoarBrute_Phase2"]].Clone();
                     soundEvent.Name = FName.FromString(soundEventsAsset, ev.Key);
                     cloned = true;
                 }
@@ -992,7 +1102,7 @@ static class Func{
         foreach(KeyValuePair<string, List<int>> ev in BossBGMs[originalAlias].levelSequenceTriggers)
         {
             // Change soundEventLevelSequences to reference the correct soundEvents
-            StructPropertyData sequence = soundEventLevelSequences[soundEventLevelSequenceIds[ev.Key]];
+            StructPropertyData sequence = soundEventLevelSequences[SoundEventLevelSequenceIds[ev.Key]];
             List<string> sequenceSoundEvents = ["", ""];
             foreach(KeyValuePair<string, int> sev in BossBGMs[originalAlias].soundEvents)
             {
@@ -1007,7 +1117,7 @@ static class Func{
                 if(ev.Value[x] != -1 && sequenceSoundEvents[x] == "")
                 {
                     sequenceSoundEvents[x] = $"Custom_{x}_{originalAlias}";
-                    StructPropertyData soundEvent = (StructPropertyData)soundEvents[soundEventIds["M_HedgeBoarBrute_Phase2"]].Clone();
+                    StructPropertyData soundEvent = (StructPropertyData)soundEvents[SoundEventIds["M_HedgeBoarBrute_Phase2"]].Clone();
                     soundEvent.Name = FName.FromString(soundEventsAsset, sequenceSoundEvents[x]);
 
                     string eventBattleState = BossBGMs[replacementAlias].eventBattleStates[ev.Value[x]];
@@ -1056,7 +1166,7 @@ static class Func{
 
     static void ModifyCharacterMoves(UAsset asset)
     {
-        Log("Modifying character movements...");
+        Log("Modifying characterMoves...");
         DataTableExport characterMoveTable = (DataTableExport)asset.Exports[0];
         List<StructPropertyData> characterMoves = characterMoveTable.Table.Data;
         
@@ -1114,7 +1224,7 @@ static class Func{
 
     static void ModifyZoneTriggers(UAsset asset)
     {
-        Log("Modifying zone triggers...");
+        Log("Modifying zoneTriggers...");
         DataTableExport table = (DataTableExport)asset.Exports[0];
         List<StructPropertyData> zoneTriggers = table.Table.Data;
 
@@ -1122,6 +1232,14 @@ static class Func{
         {
             // Prevent Belial 2 entry cutscene from triggering since it somehow breaks the replacement's animations
             if(row.Name.Value.ToString() == "SE_06_ZTrigger_005")
+            {
+                ArrayPropertyData touchEvents = (ArrayPropertyData)row["TouchEvents"];
+                touchEvents.Value = [];
+                touchEvents.IsZero = true;
+            }
+
+            // Prevent SkullJuggernaut cutscene from triggering since it sets the replacement's scale to 1.3
+            if(row.Name.Value.ToString() == "ME_05_ZTrigger_009")
             {
                 ArrayPropertyData touchEvents = (ArrayPropertyData)row["TouchEvents"];
                 touchEvents.Value = [];
@@ -1203,7 +1321,7 @@ static class Func{
 
     static void ModifyAI(UAsset aiAsset)
     {
-        Log("Modifying Tachy AI...");
+        Log("Modifying TachyAI...");
         List<Export> exports = aiAsset.Exports;
 
         foreach(NormalExport exp in exports)
@@ -1258,29 +1376,6 @@ static class Func{
                 //defaultStanceAlias.Value = FName.FromString(asset, replacementAppearance + "_Default");
                 //Log($"{row.Name.Value}: {refAppearance.Value} => {replacementAppearance}");
             };
-        }
-    }
-
-    static void Check(UAsset asset)
-    {
-        DataTableExport dtExport = (DataTableExport)asset.Exports[0];
-        List<StructPropertyData> entries = dtExport.Table.Data;
-
-        foreach(StructPropertyData row in entries)
-        {
-            EnumPropertyData en = (EnumPropertyData)row["Action1"];
-            if(en != null && en.Value.ToString() == "EffectAction_SummonActor"){
-                //Log($"{row.Name.Value}");
-            }
-            /*
-            NamePropertyData rank = (NamePropertyData)row["Rank"];
-            IntPropertyData maxHP = (IntPropertyData)row["MaxHP"];
-            FloatPropertyData physicAttackPower = (FloatPropertyData)row["PhysicAttackPower"];
-            FloatPropertyData shieldAttackPower = (FloatPropertyData)row["ShieldAttackPower"];
-            if(rank.Value != null && row.Name.Value.ToString().Contains("N_")) {
-                Log($"{row.Name.Value} ({rank.Value})");
-            };
-            */
         }
     }
 

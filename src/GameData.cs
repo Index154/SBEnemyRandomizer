@@ -14,14 +14,14 @@ public static class GameData
     WLAN = Wasteland A Night (idk)
     ATL = Altess Levoire
     ME / UME = Matrix Eleven
-    FA = Forbidden Area (not the one in Wasteland, might be unused)
+    FA = Forbidden Area (not the one in Wasteland, seems unused)
     DLC02 = "DLCMatrix13" (idk)
     WLB = Wasteland B / Great Desert
     AYL = Abyss Levoire
     SE = Space Elevator / Spire 4
     NST = Nest
     SYJ = Seems to be related to the Nikke DLC based on the enemy spawns
-    LYC = ?
+    LYC = Idk, unused
 
     The challenge mode bosses all have their own zones. These are all named like "Zone_<Zonecode>_Boss_<Bossname>"
     There are a lot of other zones but I'm pretty sure they don't have any enemy spawns in them or they're simply inaccessible
@@ -49,13 +49,13 @@ public static class GameData
         "Zone_ME_04",
         "Zone_ME_05",
         "Zone_ME_06",
-        "Zone_FA_01",
-        "Zone_FA_02",
-        "Zone_FA_03",
-        "Zone_DLC02_10",
-        "Zone_DLC02_20",
-        "Zone_DLC02_30",
-        "Zone_DLC02_40",
+        //"Zone_FA_01",
+        //"Zone_FA_02",
+        //"Zone_FA_03",
+        //"Zone_DLC02_10",
+        //"Zone_DLC02_20",
+        //"Zone_DLC02_30",
+        //"Zone_DLC02_40",
         "Zone_WLB_10",
         "Zone_WLB_20",
         "Zone_WLB_30",
@@ -69,7 +69,7 @@ public static class GameData
         "Zone_AYL_05",
         "Zone_AYL_06",
         "Zone_DED40",
-        "Zone_DEDN_10",
+        //"Zone_DEDN_10",   // Ignoring it for now, figure out if it matters by testing!
         "Zone_SE_01",
         "Zone_SE_02",
         "Zone_SE_03",
@@ -84,10 +84,10 @@ public static class GameData
         "Zone_Nest_20",
         "Zone_Nest_30",
         "Zone_Nest_40",
-        "Zone_SYJ_01",
-        "Zone_SYJ_02",
-        "Zone_SYJ_P",
-        "Zone_LYC02GO",
+        //"Zone_SYJ_01",
+        //"Zone_SYJ_02",
+        //"Zone_SYJ_P",
+        //"Zone_LYC02GO",
         "Zone_Xion_21"
     ];
     
@@ -1094,6 +1094,70 @@ public static class GameData
         "RewardFormationAssetPath",
     ];
 
+    public static readonly Dictionary<string, Dictionary<string, List<float>>> AverageEnemyStats = new(){
+        ["Animal"] = new(){
+            ["SD"] = [1200, 80, 100, 100, 40, 1, 0.2f],
+            ["DED"] = [1690, 82, 150, 150, 52, 1, 0.2f],
+            ["WLA"] = [2000, 84, 180, 180, 54, 1, 0.2f],
+            ["ATL"] = [384, 24, 270, 270, 103, 1, 0.2f],
+            ["ME"] = [2800, 88, 260, 260, 58, 1, 0.2f],
+            ["WLB"] = [3200, 90, 300, 300, 60, 1, 0.2f],
+            ["AYL"] = [1550, 70, 335, 335, 96, 1, 0.2f],
+            ["DED40"] = [4000, 94, 380, 380, 64, 1, 0.2f],
+            ["SE"] = [4400, 96, 420, 420, 66, 1, 0.2f],
+        },
+        ["Normal1"] = new(){
+            ["SD"] = [2000, 100, 200, 200, 45, 2, 0],
+            ["DED"] = [3360, 205, 360, 360, 62, 2, 0.15f],
+            ["WLA"] = [4900, 210, 280, 280, 64, 2, 0.15f],
+            ["ATL"] = [4390, 230, 330, 330, 72, 2, 0.15f],
+            ["ME"] = [5040, 220, 540, 540, 68, 2, 0.15f],
+            ["WLB"] = [8400, 270, 400, 400, 70, 2, 0.15f],
+            ["AYL"] = [6340, 230, 470, 470, 72, 2, 0.15f],
+            ["DED40"] = [8640, 282, 720, 720, 74, 2, 0.15f],
+            ["SE"] = [13650, 336, 520, 520, 76, 2, 0.15f],
+        },
+        ["Normal2"] = new(){
+            ["SD"] = [4200, 240, 240, 240, 56, 3, 0.00f],
+            ["DED"] = [6500, 340, 390, 390, 72, 3, 0.12f],
+            ["WLA"] = [8500, 380, 480, 480, 74, 3, 0.12f],
+            ["ATL"] = [8260, 285, 430, 430, 72, 3, 0.12f],
+            ["ME"] = [12500, 460, 660, 660, 78, 3, 0.12f],
+            ["WLB"] = [15660, 600, 750, 750, 80, 3, 0.12f],
+            ["AYL"] = [12210, 285, 640, 640, 72, 3, 0.12f],
+            ["DED40"] = [22200, 696, 930, 930, 84, 3, 0.12f],
+            ["SE"] = [28700, 868, 1020, 1020, 86, 3, 0.12f],
+        },
+        ["Normal3"] = new(){
+            ["SD"] = [7500, 300, 300, 300, 68, 4, 0],
+            ["DED"] = [11500, 460, 500, 500, 82, 4, 0.10f],
+            ["WLA"] = [15000, 520, 600, 600, 84, 4, 0.11f],
+            ["ATL"] = [11860, 320, 600, 600, 90, 4, 0.10f],
+            ["ME"] = [22000, 640, 800, 800, 88, 4, 0.10f],
+            ["WLB"] = [26010, 840, 900, 900, 90, 4, 0.11f],
+            ["AYL"] = [17940, 320, 900, 900, 90, 4, 0.10f],
+            ["DED40"] = [39000, 984, 1100, 1100, 94, 4, 0.10f],
+            ["SE"] = [63000, 1232, 1200, 1200, 96, 4, 0.10f],
+        },
+    };
+
+    public static readonly Dictionary<string, List<float>> EnemyStatMultipliers = new(){
+        // Animal
+        ["BodyBag"] = [1.6f, 3, 1.14f, 1.14f, 1.1f, 1, 1],
+        // Normal1
+        ["BotRange"] = [0.8f, 1, 1.5f, 1.5f, 1, 1, 1],
+        ["StatueD"] = [0.8f, 1, 1.5f, 1.5f, 1, 1, 1],
+        // Normal2
+        ["SkullSpear"] = [0.8f, 1, 1.5f, 1.5f, 1, 1, 1],
+        ["DroidTurret"] = [0.8f, 1, 1.5f, 1.5f, 1, 1, 1],
+        ["HedgeBoarB"] = [1.5f, 1, 0.8f, 0.8f, 1, 1, 1],
+        ["BarnacleA"] = [1.5f, 1, 0.8f, 0.8f, 1, 1, 1],
+        ["Cocoon"] = [1.5f, 1, 0.8f, 0.8f, 1, 1, 1],
+        ["BotDefense"] = [1.88f, 1, 0.8f, 0.8f, 1, 1, 1],
+        // Normal3
+        ["ClriketC"] = [0.8f, 1, 1.5f, 1.5f, 1, 1, 1.2f],
+    };
+
     public static readonly List<string> BossesWithFinishStance = [
         "UME_M_Tachy_01",
         "DED_M_GorillaB_01",
@@ -1215,47 +1279,6 @@ public static class GameData
         {"Nest_10_E_CharS_006", 0},  // Elder phase 2
     };
 
-    public static Dictionary<string, string[]> BossPhaseSoundEvents = new(){
-        ["M_Opener_Phase2"] = ["DED_M_Opener_01"],
-        ["M_GorillaB_Phase2"] = ["DED_M_GorillaB_01"],
-        ["M_GorillaBBrokenHead_Phase2"] = ["WLA_M_GorillaBBrokenHead_01"],
-        ["M_HedgeBoarBrute_Phase2"] = ["WLA_M_HedgeBoarBrute_01"],
-        ["M_Sawshark_Phase2"] = ["UME_M_Sawshark_01"],
-        ["M_SkullJuggernaut_Phase2"] = ["UME_M_SkullJuggernaut_01"],
-        ["M_Tachy_Phase3"] = ["UME_M_Tachy_01"],                            // Not present in vanilla
-        ["M_OpenerWasteland_Phase2"] = ["WLB_M_OpenerWasteland_01"],
-        ["M_SawsharkWasteland_Phase2"] = ["WLB_M_SawsharkWasteland_01"],
-        ["M_Behemoth_Phase2"] = ["WLB_M_Behemoth_01"],                      // Not present in vanilla
-        ["M_RoyalGuardFemale_Phase2"] = ["WLB_M_RoyalGuardFemale_01"],      // Not present in vanilla
-        ["M_WeaponMasterA_Phase2"] = ["SE_M_WeaponMasterA_01"],
-        ["M_Marionette_Phase2"] = ["SE_M_Marionette_01"],
-        ["M_Crawler_Phase3"] = ["SE_M_Crawler_01"],
-        ["M_RavenBeast_Phase3"] = ["XION_M_RavenBeast_01"],
-        ["M_Raven_Phase2"] = ["NST_M_Raven_01"],                            // Not present in vanilla
-        ["M_ElderPhase2_Phase3"] = ["NST_M_ElderPhase2_01"],
-        ["M_ExoSuit_Phase2"] = ["NST_M_ExoSuit_01"],                        // Not present in vanilla
-        ["M_Mann_Phase2"] = ["CHAL_XION_M_Mann_01"],                        // Not present in vanilla
-        ["M_Scarlet_Phase2"] = ["CHAL_M_Scarlet_01"],                       // Not present in vanilla
-    };
-
-    public static List<string> StanceChangeSoundEventsToAdd = ["M_GorillaB_Phase2", "M_GorillaBBrokenHead_Phase2", "M_Tachy_Phase3", "M_Behemoth_Phase2", "M_RoyalGuardFemale_Phase2", "M_Raven_Phase2", "M_ExoSuit_Phase2", "M_Mann_Phase2", "M_Scarlet_Phase2"];
-
-    public static Dictionary<string, string[]> BossPhase2EventBattleStates = new(){
-        ["DED10_E_CharS_003"] = ["Abaddon_P2"],
-        ["WLA_40_E_CharS_076"] = ["BRUTE_P2"],
-        ["ME_03_E_CharS_018"] = ["P2"],             // Stalker
-        ["ME_05_E_CharS_017"] = ["P2"],             // Juggernaut
-        ["ME_06_E_CharS_001"] = ["BOSS"],           // Tachy
-        ["WLB_50_E_CharS_001"] = ["Abaddon_P2"],
-        ["WLB_20_E_CharS_022"] = ["Stalker_P2"],
-        ["SE_08_E_CharS_004"] = ["P2"],             // Karakuri
-        ["SE_10_E_CharS_001"] = ["P3"],             // Democrawler
-        ["Xion_21_E_CharS_001"] = ["P3"],           // RavenBeast
-        ["WLA_10_E_CharS"] = ["P2"],                // Raven
-        ["Nest_10_E_CharS_006"] = ["ELDER_P3"],     // ElderPhase2
-        ["Nest_10_E_CharS_004"] = ["LILY_EXO_P2"],      // Exosuit
-    };
-
     public static Dictionary<string, BossBGM> BossBGMs = new(){
         ["CHAL_XION_M_Mann_01"] = new BossBGM(
             "BGMTrack_D2/BGMTrack_D2_Mann.BGMTrack_D2_Mann",
@@ -1374,7 +1397,7 @@ public static class GameData
         ["SE_M_WeaponMasterA_01"] = new BossBGM(
             "BGMTrack_B07/BGM_B07_Zone_04.BGM_B07_Zone_04",
             ["INTRO", "BOSS", "P2"],
-            new() { /*["SE_06_AreaCVol_001_Enable"] = 1,*/ ["M_WeaponMasterA_Phase2"] = 2, ["M_WeaponMasterA_Phase3"] = 2 },
+            new() { ["SE_06_AreaCVol_001_Enable"] = 1, ["M_WeaponMasterA_Phase2"] = 2, ["M_WeaponMasterA_Phase3"] = 2 },
             []
         ),
         ["SE_M_WeaponMasterB_01"] = new BossBGM(
@@ -1386,7 +1409,7 @@ public static class GameData
         ["UME_M_Sawshark_01"] = new BossBGM(
             "BGMTrack_Matrix_XI/BGM_ME_ZONE_03.BGM_ME_ZONE_03",
             ["INTRO", "BOSS", "P2"],
-            new() { ["STALKER_INTRO"] = 0, ["ME_03_AreaCVol_003_Enable"] = 1, ["M_Sawshark_Phase2"] = 2 },
+            new() { ["STALKER_INTRO"] = 0, /*["ME_03_AreaCVol_003_Enable"] = 1,*/ ["M_Sawshark_Phase2"] = 2 },
             new() { ["MV_ME03_EliteNative_Entrance"] = [0, 1] }
         ),
         ["WLB_M_SawsharkWasteland_01"] = new BossBGM(
@@ -1398,7 +1421,7 @@ public static class GameData
         ["UME_M_SkullJuggernaut_01"] = new BossBGM(
             "BGMTrack_Matrix_XI/BGM_ME_ZONE_04.BGM_ME_ZONE_04",
             ["INTRO", "BOSS", "P2"],
-            new() { ["JUGGERNAUT_INTRO"] = 0, ["M_SkullJuggernaut_Phase2"] = 2 },
+            new() { ["ME_05_AreaCVol_001_Enable"] = 1, ["JUGGERNAUT_INTRO"] = 0, ["M_SkullJuggernaut_Phase2"] = 2 },
             new() { ["MV_ME05_EliteNative_Entrance_Main"] = [0, 1] }
         ),
         ["UME_M_Tachy_01"] = new BossBGM(
@@ -1433,16 +1456,11 @@ public static class GameData
         ),
     };
 
-    public static Dictionary<string, string> areaCVolSoundEventsToAdd = new(){
-        {"SE_06_AreaCVol_001_Enable", "BOSS"},
-        {"WLA_30_AreaCVol_001_Enable", "QUIEL"},
-        {"WLB_10_AreaCVol_001_Enable", "SHAEL"},
-    };
-
-    // Lists to modify at runtime for persistent data
+    // Lists to modify at runtime
     public static Dictionary<string, string[]> BossesToPlaceOnceTemp = [];
     public static List<StructPropertyData> EffectsToAdd = [];
-    public static Dictionary<string, int> soundEventIds = [];
-    public static Dictionary<string, int> soundEventLevelSequenceIds = [];
+    public static Dictionary<string, int> SoundEventIds = [];
+    public static Dictionary<string, int> SoundEventLevelSequenceIds = [];
     public static List<string> BGMShuffleList = [];
+    public static Dictionary<string, string> BossLocations = [];
 }
