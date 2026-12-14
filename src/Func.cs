@@ -91,15 +91,37 @@ static class Func{
         Log($"Prevent bosses requiring gun before gun unlock: {preventGunBossesBeforeXion}");
         Log("----------------------------------------------------------");
 
+        // Group common parameters into records
+        var assetGroup = new AssetGroup(
+            Characters: assets[0],
+            SpawnEvents: assets[1],
+            LevelTargetFilters: assets[3],
+            EventActorEffects: assets[4],
+            Conditions: assets[5],
+            Effects: assets[6]
+        );
+        var assetsNG = new AssetGroup(
+            Characters: assets[0],
+            SpawnEvents: assets[2],
+            LevelTargetFilters: assets[3],
+            EventActorEffects: assets[4],
+            Conditions: assets[5],
+            Effects: assets[6]
+        );
+        var soundAssets = new SoundAssetGroup(
+            SoundEvents: assets[13],
+            SoundEventLevelSequences: assets[15]
+        );
+
         // Make modifications
         if(shuffleNPCAppearances) ShuffleNPCAppearances(assets[0]);
         FindEffects(assets[6]);
-        ParseSoundEvents(assets[13], assets[15]);
+        ParseSoundEvents(soundAssets);
         Log("Randomizing enemies...");
-        RandomizeSpawns(assets[0], assets[1], assets[3], assets[4], assets[5], assets[6], assets[14], assets[13], assets[15], rndCategory, rndAlias, true);
+        RandomizeSpawns(assetGroup, assets[14], soundAssets, rndCategory, rndAlias, true);
         Log("Randomizing NG+ enemies...");
-        RandomizeSpawns(assets[0], assets[2], assets[3], assets[4], assets[5], assets[6], assets[14], assets[13], assets[15], rndCategory, rndAlias, false);
-        RandomizeBossSummons(assets[0], assets[1], assets[3], assets[4], assets[5], assets[6], rndCategory, rndAlias);
+        RandomizeSpawns(assetGroup, assets[14], soundAssets, rndCategory, rndAlias, false);
+        RandomizeBossSummons(assetGroup, rndCategory, rndAlias);
         AddEffects(assets[6]);
         ModifyCharacterMoves(assets[7]);
         ModifySkillActiveSteps(assets[8]);
@@ -135,11 +157,25 @@ static class Func{
         await RetocToZen();
     }
 
-    static void RandomizeSpawns(UAsset charactersAsset, UAsset spawnEventsAsset, UAsset levelTargetFiltersAsset, UAsset eventActorEffectsAsset, UAsset conditionsAsset, UAsset effectsAsset, UAsset achievementsAsset, UAsset soundEventsAsset, UAsset soundEventLevelSequencesAsset, Random rndCategory, Random rndAlias, bool includeBosses)
+    public record AssetGroup(
+        UAsset Characters,
+        UAsset SpawnEvents,
+        UAsset LevelTargetFilters,
+        UAsset EventActorEffects,
+        UAsset Conditions,
+        UAsset Effects
+    );
+
+    public record SoundAssetGroup(
+        UAsset SoundEvents,
+        UAsset SoundEventLevelSequences
+    );
+
+    static void RandomizeSpawns(AssetGroup assets, UAsset achievementsAsset, SoundAssetGroup soundAssets, Random rndCategory, Random rndAlias, bool includeBosses)
     {
-        DataTableExport spawnEventsTable = (DataTableExport)spawnEventsAsset.Exports[0];
+        DataTableExport spawnEventsTable = (DataTableExport)assets.SpawnEvents.Exports[0];
         List<StructPropertyData> spawnEvents = spawnEventsTable.Table.Data;
-        DataTableExport charactersTable = (DataTableExport)charactersAsset.Exports[0];
+        DataTableExport charactersTable = (DataTableExport)assets.Characters.Exports[0];
         List<StructPropertyData> characters = charactersTable.Table.Data;
 
         // Replace regular enemies and collect boss spawn indices
@@ -147,7 +183,7 @@ static class Func{
         foreach(StructPropertyData row in spawnEvents)
         {
             x++;
-            RandomizeSpawn(charactersAsset, spawnEventsAsset, levelTargetFiltersAsset, eventActorEffectsAsset, conditionsAsset, effectsAsset, achievementsAsset, soundEventsAsset, soundEventLevelSequencesAsset, rndCategory, rndAlias, false, row, characters, x);
+            RandomizeSpawn(assets, achievementsAsset, soundAssets, rndCategory, rndAlias, false, row, characters, x);
         }
         // Replace bosses in a predetermined order so spawns with restrictions can be processed first
         // This step is skipped for the second function execution for NG+ spawn events
@@ -160,12 +196,12 @@ static class Func{
                     Log($"ERROR: Boss spawn {kvp.Key} has no documented index");
                     return;
                 }
-                RandomizeSpawn(charactersAsset, spawnEventsAsset, levelTargetFiltersAsset, eventActorEffectsAsset, conditionsAsset, effectsAsset, achievementsAsset, soundEventsAsset, soundEventLevelSequencesAsset, rndCategory, rndAlias, true, spawnEvents[kvp.Value], characters, x);
+                RandomizeSpawn(assets, achievementsAsset, soundAssets, rndCategory, rndAlias, true, spawnEvents[kvp.Value], characters, x);
             }
         }
     }
 
-    static void RandomizeSpawn(UAsset charactersAsset, UAsset spawnEventsAsset, UAsset levelTargetFiltersAsset, UAsset eventActorEffectsAsset, UAsset conditionsAsset, UAsset effectsAsset, UAsset achievementsAsset, UAsset soundEventsAsset, UAsset soundEventLevelSequencesAsset, Random rndCategory, Random rndAlias, bool placeBosses, StructPropertyData spawn, List<StructPropertyData> characters, int x)
+    static void RandomizeSpawn(AssetGroup assets, UAsset achievementsAsset, SoundAssetGroup soundAssets, Random rndCategory, Random rndAlias, bool placeBosses, StructPropertyData spawn, List<StructPropertyData> characters, int x)
     {
         ArrayPropertyData characterAliasArray = (ArrayPropertyData)spawn["CharacterAlias"];
         if(characterAliasArray.Value == null || characterAliasArray.Value.Length < 1) return;
@@ -224,10 +260,10 @@ static class Func{
         if(customRankRestriction != null && rank != customRankRestriction) replacementAlias = enemyName;
 
         // Modify SoundEvents
-        if(rank == EnemyRank.Boss) ModifySoundEvents(soundEventsAsset, soundEventLevelSequencesAsset, enemyName, replacementAlias, spawnEventName);
+        if(rank == EnemyRank.Boss) ModifySoundEvents(soundAssets, enemyName, replacementAlias, spawnEventName);
 
         // Clone and modify the replacement charactertable entry. This is necessary so we can have different scaling for each copy of an enemy. We could add some more checks to reduce some of the duplicate entries this produces but I don't think that's worth the effort
-        string newEnemyName = ModifyEnemy(charactersAsset, spawnEventsAsset, levelTargetFiltersAsset, eventActorEffectsAsset, conditionsAsset, effectsAsset, enemyName, replacementAlias, characters, spawn, rndCategory, rndAlias, zoneName);
+        string newEnemyName = ModifyEnemy(assets, enemyName, replacementAlias, characters, spawn, rndCategory, rndAlias, zoneName);
 
         //if(rank != EnemyRank.Boss && debugLogging) Log($"{incrementalID} | {spawnEventName}: {enemyName} => {replacementAlias}");
         // Log boss spawns and edit "achievements" related to some bosses
@@ -250,7 +286,7 @@ static class Func{
         }
 
         // Modify the spawn event to spawn the new custom character instead
-        if(!keepVanilla) characterAlias.Value = FName.FromString(spawnEventsAsset, newEnemyName);
+        if(!keepVanilla) characterAlias.Value = FName.FromString(assets.SpawnEvents, newEnemyName);
     }
 
     static string PickShuffleBoss(string enemyName, string spawnEventName, Random rndCategory, Random rndAlias)
@@ -350,7 +386,7 @@ static class Func{
         return tempEnemyList[index];
     }
 
-    static string ModifyEnemy(UAsset charactersAsset, UAsset spawnEventsAsset, UAsset levelTargetFiltersAsset, UAsset eventActorEffectsAsset, UAsset conditionsAsset, UAsset effectsAsset, string characterAlias, string replacementAlias, List<StructPropertyData> characters, StructPropertyData spawnEvent, Random rndCategory, Random rndAlias, string zoneName)
+    static string ModifyEnemy(AssetGroup assets, string characterAlias, string replacementAlias, List<StructPropertyData> characters, StructPropertyData spawnEvent, Random rndCategory, Random rndAlias, string zoneName)
     {
         incrementalID++;
 
@@ -388,40 +424,40 @@ static class Func{
         // Add ranged damage multipliers to enemies in ATL and AYL. Also check for Projectile2_Summon and M_Maelstrom for the function call from FindAndModifyEffects()
         ArrayPropertyData defaultEffectArray = (ArrayPropertyData)newEnemy["DefaultEffectArray"];
         if(spawnEventName.Contains("AYL_") || spawnEventName.Contains("Projectile2_Summon")){
-            defaultEffectArray.Value = defaultEffectArray.Value.Append(new NamePropertyData { Value = FName.FromString(charactersAsset, "RangeAttackDamageReductionRate_AYL")}).ToArray();
+            defaultEffectArray.Value = defaultEffectArray.Value.Append(new NamePropertyData { Value = FName.FromString(assets.Characters, "RangeAttackDamageReductionRate_AYL")}).ToArray();
         }
         else if(spawnEventName.Contains("ATL_") || spawnEventName.Contains("M_Maelstrom")){
-            defaultEffectArray.Value = defaultEffectArray.Value.Append(new NamePropertyData { Value = FName.FromString(charactersAsset, "RangeAttackDamageReductionRate_ATL")}).ToArray();
+            defaultEffectArray.Value = defaultEffectArray.Value.Append(new NamePropertyData { Value = FName.FromString(assets.Characters, "RangeAttackDamageReductionRate_ATL")}).ToArray();
         }
 
         // Randomize enemies summoned by other enemies
         ArrayPropertyData effectAliasWhenZeroHPArray = (ArrayPropertyData)newEnemy["EffectAliasWhenZeroHPArray"];
         if(defaultEffectArray.Value.Any(val => ((NamePropertyData)val).Value.ToString().Contains("Summon")))
         {
-            ReplaceSummonEffect(charactersAsset, spawnEventsAsset, levelTargetFiltersAsset, eventActorEffectsAsset, conditionsAsset, effectsAsset, characters, spawnEvent, rndCategory, rndAlias, zoneName, defaultEffectArray);
+            ReplaceSummonEffect(assets, characters, spawnEvent, rndCategory, rndAlias, zoneName, defaultEffectArray);
         }
         else if(effectAliasWhenZeroHPArray != null && effectAliasWhenZeroHPArray.Value.Any(val => ((NamePropertyData)val).Value != null && ((NamePropertyData)val).Value.ToString().Contains("Summon")))
         {
-            ReplaceSummonEffect(charactersAsset, spawnEventsAsset, levelTargetFiltersAsset, eventActorEffectsAsset, conditionsAsset, effectsAsset, characters, spawnEvent, rndCategory, rndAlias, zoneName, effectAliasWhenZeroHPArray);
+            ReplaceSummonEffect(assets, characters, spawnEvent, rndCategory, rndAlias, zoneName, effectAliasWhenZeroHPArray);
         }
 
         // Add barrier effect to Cocoon replacements
         if (characterAlias == "DEDA_M_Cocoon_01")
         {
-            defaultEffectArray.Value = defaultEffectArray.Value.Append(new NamePropertyData { Value = FName.FromString(charactersAsset, "M_Cocoon_Barrier")}).ToArray();
+            defaultEffectArray.Value = defaultEffectArray.Value.Append(new NamePropertyData { Value = FName.FromString(assets.Characters, "M_Cocoon_Barrier")}).ToArray();
         }
 
         // Reset spawn on zone reset - For testing. Enemies with SaveType Save will have their state written into the save file. This prevents rerandomizing enemies mid-playthrough without softlocking the game in many cases. Most enemies are spawned the moment you enter the zone so it's very unwieldy to test the game without changing the SaveType. (Exlude summon events for the call from FindAndModifyEffects())
         if(resetAllEnemySpawnsOnLoad && !zoneName.Contains("Summon"))
         {
             EnumPropertyData saveType = (EnumPropertyData)spawnEvent["SaveType"];
-            if(saveType.Value.ToString() == "ESBZoneObjSaveType_Save") saveType.Value = FName.FromString(spawnEventsAsset, "ESBZoneObjSaveType_ResetZone");
+            if(saveType.Value.ToString() == "ESBZoneObjSaveType_Save") saveType.Value = FName.FromString(assets.SpawnEvents, "ESBZoneObjSaveType_ResetZone");
 
             // Special fix for Behemoth because it normally only spawns once when its quest is triggered
             EnumPropertyData spawnType = (EnumPropertyData)spawnEvent["SpawnType"];
             if(spawnEventName == "WLB_30_E_CharS_002")
             {
-                spawnType.Value = FName.FromString(spawnEventsAsset, "ESBSpawn_EnterZone");
+                spawnType.Value = FName.FromString(assets.SpawnEvents, "ESBSpawn_EnterZone");
             }
         }
 
@@ -432,7 +468,7 @@ static class Func{
         if(SpawnsRequiringImmortality.Contains(spawnEventName)){
             if(!defaultEffectArray.Value.Any(val => ((NamePropertyData)val).Value.ToString() == "Passive_Immortal"))
             {
-                defaultEffectArray.Value = defaultEffectArray.Value.Append(new NamePropertyData { Value = FName.FromString(charactersAsset, "Passive_Immortal")}).ToArray();
+                defaultEffectArray.Value = defaultEffectArray.Value.Append(new NamePropertyData { Value = FName.FromString(assets.Characters, "Passive_Immortal")}).ToArray();
             }
         }
         else if(BossesWithImmortality.Contains(vanillaEnemyName))
@@ -452,7 +488,7 @@ static class Func{
         {
             foreach(string effect in SpawnsWithEffects[spawnEventName])
             {
-                defaultEffectArray.Value = defaultEffectArray.Value.Append(new NamePropertyData { Value = FName.FromString(charactersAsset, effect)}).ToArray();
+                defaultEffectArray.Value = defaultEffectArray.Value.Append(new NamePropertyData { Value = FName.FromString(assets.Characters, effect)}).ToArray();
             }
         }
 
@@ -463,7 +499,7 @@ static class Func{
             spawnEffectList.Value = spawnEffectList.Value.Where(val => !val.ToString().Contains("BlockAI_Infinite") && !val.ToString().Contains("M_OpenerWasteland_Phase1Dispel")).ToArray();
 
             // Prevent the eventActorEffect that puts the phase1 effect on the boss. This is triggered through the intro cutscene
-            DataTableExport eventActorEffectsTable = (DataTableExport)eventActorEffectsAsset.Exports[0];
+            DataTableExport eventActorEffectsTable = (DataTableExport)assets.EventActorEffects.Exports[0];
             List<StructPropertyData> eventActorEffects = eventActorEffectsTable.Table.Data;
             foreach(StructPropertyData row in eventActorEffects)
             {
@@ -472,7 +508,7 @@ static class Func{
                     NamePropertyData actorEffectAlias = (NamePropertyData)row["ActorEffectAlias"];
                     if(actorEffectAlias.Value != null && actorEffectAlias.Value.ToString() == "M_OpenerWasteland_Phase1")
                     {
-                        actorEffectAlias.Value = FName.FromString(eventActorEffectsAsset, "BlockAI_Dispel");
+                        actorEffectAlias.Value = FName.FromString(assets.EventActorEffects, "BlockAI_Dispel");
                     }
                 }
             }
@@ -497,16 +533,16 @@ static class Func{
         {
             // Add Tachy on-death cutscene trigger to the spawn because it's normally tied to a finisher move that doesn't work with replacement bosses
             ArrayPropertyData eventOnDead = (ArrayPropertyData)spawnEvent["EventOnDead"];
-            eventOnDead.Value = eventOnDead.Value.Append(new NamePropertyData { Value = FName.FromString(spawnEventsAsset, "CUSTOM_Tachy_Die")}).ToArray();
+            eventOnDead.Value = eventOnDead.Value.Append(new NamePropertyData { Value = FName.FromString(assets.SpawnEvents, "CUSTOM_Tachy_Die")}).ToArray();
 
             // Replace the target of the quest filter so the kill quest can be completed
-            DataTableExport levelTargetFiltersTable = (DataTableExport)levelTargetFiltersAsset.Exports[0];
+            DataTableExport levelTargetFiltersTable = (DataTableExport)assets.LevelTargetFilters.Exports[0];
             List<StructPropertyData> levelTargetFilters = levelTargetFiltersTable.Table.Data;
             foreach(StructPropertyData row in levelTargetFilters)
             {
                 if(row.Name.Value.ToString() == "Epic_06_LevelTargetFilter_001")
                 {
-                    ((NamePropertyData)row["TargetAlias"]).Value = FName.FromString(levelTargetFiltersAsset, newEnemyName);
+                    ((NamePropertyData)row["TargetAlias"]).Value = FName.FromString(assets.LevelTargetFilters, newEnemyName);
                 }
             }
         }
@@ -519,33 +555,33 @@ static class Func{
             ((FloatPropertyData)newEnemy["RangeAttackPower"]).Value = ((FloatPropertyData)newEnemy["RangeAttackPower"]).Value * 0.855f;
 
             // Change levelTargetFilter to target the new spawn event so the phase change conditions are functional
-            DataTableExport levelTargetFiltersTable = (DataTableExport)levelTargetFiltersAsset.Exports[0];
+            DataTableExport levelTargetFiltersTable = (DataTableExport)assets.LevelTargetFilters.Exports[0];
             List<StructPropertyData> levelTargetFilters = levelTargetFiltersTable.Table.Data;
             foreach(StructPropertyData row in levelTargetFilters)
             {
                 if(row.Name.Value.ToString() == "Nest_10_LevelTargetFilter_004")
                 {
-                    ((NamePropertyData)row["EventSpawnAlias"]).Value = FName.FromString(levelTargetFiltersAsset, spawnEventName);
+                    ((NamePropertyData)row["EventSpawnAlias"]).Value = FName.FromString(assets.LevelTargetFilters, spawnEventName);
                 }
             }
 
             // Add conditional triggers to spawn event
             ArrayPropertyData ConditionsTrigger = (ArrayPropertyData)spawnEvent["ConditionsTrigger"];
-                ConditionsTrigger.Value = ConditionsTrigger.Value.Append(new NamePropertyData { Value = FName.FromString(spawnEventsAsset, "Nest_10_Condition_020")}).ToArray();
-                ConditionsTrigger.Value = ConditionsTrigger.Value.Append(new NamePropertyData { Value = FName.FromString(spawnEventsAsset, "Nest_10_Condition_020")}).ToArray();
-                ConditionsTrigger.Value = ConditionsTrigger.Value.Append(new NamePropertyData { Value = FName.FromString(spawnEventsAsset, "Nest_10_Condition_025")}).ToArray();
+                ConditionsTrigger.Value = ConditionsTrigger.Value.Append(new NamePropertyData { Value = FName.FromString(assets.SpawnEvents, "Nest_10_Condition_020")}).ToArray();
+                ConditionsTrigger.Value = ConditionsTrigger.Value.Append(new NamePropertyData { Value = FName.FromString(assets.SpawnEvents, "Nest_10_Condition_020")}).ToArray();
+                ConditionsTrigger.Value = ConditionsTrigger.Value.Append(new NamePropertyData { Value = FName.FromString(assets.SpawnEvents, "Nest_10_Condition_025")}).ToArray();
             ArrayPropertyData ConditionTriggerEvent = (ArrayPropertyData)spawnEvent["ConditionTriggerEvent"];
-                ConditionTriggerEvent.Value = ConditionTriggerEvent.Value.Append(new NamePropertyData { Value = FName.FromString(spawnEventsAsset, "Nest_10_E_EnvC_009")}).ToArray();
-                ConditionTriggerEvent.Value = ConditionTriggerEvent.Value.Append(new NamePropertyData { Value = FName.FromString(spawnEventsAsset, "Nest_10_E_Seq_003")}).ToArray();
-                ConditionTriggerEvent.Value = ConditionTriggerEvent.Value.Append(new NamePropertyData { Value = FName.FromString(spawnEventsAsset, "Nest_10_E_Seq_004")}).ToArray();
+                ConditionTriggerEvent.Value = ConditionTriggerEvent.Value.Append(new NamePropertyData { Value = FName.FromString(assets.SpawnEvents, "Nest_10_E_EnvC_009")}).ToArray();
+                ConditionTriggerEvent.Value = ConditionTriggerEvent.Value.Append(new NamePropertyData { Value = FName.FromString(assets.SpawnEvents, "Nest_10_E_Seq_003")}).ToArray();
+                ConditionTriggerEvent.Value = ConditionTriggerEvent.Value.Append(new NamePropertyData { Value = FName.FromString(assets.SpawnEvents, "Nest_10_E_Seq_004")}).ToArray();
             ArrayPropertyData ConditionTriggerRunType = (ArrayPropertyData)spawnEvent["ConditionTriggerRunType"];
-                ConditionTriggerRunType.Value = ConditionTriggerRunType.Value.Append(new NamePropertyData { Value = FName.FromString(spawnEventsAsset, "ESBConditionTriggerRunType_Once")}).ToArray();
-                ConditionTriggerRunType.Value = ConditionTriggerRunType.Value.Append(new NamePropertyData { Value = FName.FromString(spawnEventsAsset, "ESBConditionTriggerRunType_Once")}).ToArray();
-                ConditionTriggerRunType.Value = ConditionTriggerRunType.Value.Append(new NamePropertyData { Value = FName.FromString(spawnEventsAsset, "ESBConditionTriggerRunType_Repeat")}).ToArray();
+                ConditionTriggerRunType.Value = ConditionTriggerRunType.Value.Append(new NamePropertyData { Value = FName.FromString(assets.SpawnEvents, "ESBConditionTriggerRunType_Once")}).ToArray();
+                ConditionTriggerRunType.Value = ConditionTriggerRunType.Value.Append(new NamePropertyData { Value = FName.FromString(assets.SpawnEvents, "ESBConditionTriggerRunType_Once")}).ToArray();
+                ConditionTriggerRunType.Value = ConditionTriggerRunType.Value.Append(new NamePropertyData { Value = FName.FromString(assets.SpawnEvents, "ESBConditionTriggerRunType_Repeat")}).ToArray();
             ArrayPropertyData ConditionTriggerExecType = (ArrayPropertyData)spawnEvent["ConditionTriggerExecType"];
-                ConditionTriggerExecType.Value = ConditionTriggerExecType.Value.Append(new NamePropertyData { Value = FName.FromString(spawnEventsAsset, "ESBConditionTriggerExecType_RunTime")}).ToArray();
-                ConditionTriggerExecType.Value = ConditionTriggerExecType.Value.Append(new NamePropertyData { Value = FName.FromString(spawnEventsAsset, "ESBConditionTriggerExecType_RunTime")}).ToArray();
-                ConditionTriggerExecType.Value = ConditionTriggerExecType.Value.Append(new NamePropertyData { Value = FName.FromString(spawnEventsAsset, "ESBConditionTriggerExecType_ToTrue")}).ToArray();
+                ConditionTriggerExecType.Value = ConditionTriggerExecType.Value.Append(new NamePropertyData { Value = FName.FromString(assets.SpawnEvents, "ESBConditionTriggerExecType_RunTime")}).ToArray();
+                ConditionTriggerExecType.Value = ConditionTriggerExecType.Value.Append(new NamePropertyData { Value = FName.FromString(assets.SpawnEvents, "ESBConditionTriggerExecType_RunTime")}).ToArray();
+                ConditionTriggerExecType.Value = ConditionTriggerExecType.Value.Append(new NamePropertyData { Value = FName.FromString(assets.SpawnEvents, "ESBConditionTriggerExecType_ToTrue")}).ToArray();
         }
 
         // Fix ExoSuit problems: Becomes unresponsive when replacing one of the Elder Phases
@@ -563,13 +599,13 @@ static class Func{
         if(spawnEventName == "Nest_10_E_CharS_003")
         {
             // Change levelTargetFilter to target the new enemy
-            DataTableExport levelTargetFiltersTable = (DataTableExport)levelTargetFiltersAsset.Exports[0];
+            DataTableExport levelTargetFiltersTable = (DataTableExport)assets.LevelTargetFilters.Exports[0];
             List<StructPropertyData> levelTargetFilters = levelTargetFiltersTable.Table.Data;
             foreach(StructPropertyData row in levelTargetFilters)
             {
                 if(row.Name.Value.ToString() == "Nest_10_LevelTargetFilter_007")
                 {
-                    ((NamePropertyData)row["TargetAlias"]).Value = FName.FromString(levelTargetFiltersAsset, newEnemyName);
+                    ((NamePropertyData)row["TargetAlias"]).Value = FName.FromString(assets.LevelTargetFilters, newEnemyName);
                 }
             }
 
@@ -586,13 +622,13 @@ static class Func{
             ((FloatPropertyData)newEnemy["RangeAttackPower"]).Value = 1710.0f;
 
             // Change levelTargetFilter to target the new enemy
-            DataTableExport levelTargetFiltersTable = (DataTableExport)levelTargetFiltersAsset.Exports[0];
+            DataTableExport levelTargetFiltersTable = (DataTableExport)assets.LevelTargetFilters.Exports[0];
             List<StructPropertyData> levelTargetFilters = levelTargetFiltersTable.Table.Data;
             foreach(StructPropertyData row in levelTargetFilters)
             {
                 if(row.Name.Value.ToString() == "Nest_10_LevelTargetFilter_008")
                 {
-                    ((NamePropertyData)row["TargetAlias"]).Value = FName.FromString(levelTargetFiltersAsset, newEnemyName);
+                    ((NamePropertyData)row["TargetAlias"]).Value = FName.FromString(assets.LevelTargetFilters, newEnemyName);
                 }
             }
         }
@@ -601,13 +637,13 @@ static class Func{
         if(spawnEventName == "Nest_10_E_CharS_004")
         {
             // Change levelTargetFilter to target the new enemy
-            DataTableExport levelTargetFiltersTable = (DataTableExport)levelTargetFiltersAsset.Exports[0];
+            DataTableExport levelTargetFiltersTable = (DataTableExport)assets.LevelTargetFilters.Exports[0];
             List<StructPropertyData> levelTargetFilters = levelTargetFiltersTable.Table.Data;
             foreach(StructPropertyData row in levelTargetFilters)
             {
                 if(row.Name.Value.ToString() == "Nest_10_LevelTargetFilter_006")
                 {
-                    ((NamePropertyData)row["TargetAlias"]).Value = FName.FromString(levelTargetFiltersAsset, newEnemyName);
+                    ((NamePropertyData)row["TargetAlias"]).Value = FName.FromString(assets.LevelTargetFilters, newEnemyName);
                 }
             }
         }
@@ -616,19 +652,19 @@ static class Func{
         if(vanillaEnemyName == "CHAL_XION_M_Mann_01")
         {
             // Change levelTargetFilter to target the new spawn event so the HP conditions for the phase changes are functional
-            DataTableExport levelTargetFiltersTable = (DataTableExport)levelTargetFiltersAsset.Exports[0];
+            DataTableExport levelTargetFiltersTable = (DataTableExport)assets.LevelTargetFilters.Exports[0];
             List<StructPropertyData> levelTargetFilters = levelTargetFiltersTable.Table.Data;
             foreach(StructPropertyData row in levelTargetFilters)
             {
                 if(row.Name.Value.ToString() == "Xion_Boss_Mann_LevelTargetFilter_001")
                 {
-                    ((NamePropertyData)row["SpawnPointName"]).Value = FName.FromString(levelTargetFiltersAsset, spawnEventName);
+                    ((NamePropertyData)row["SpawnPointName"]).Value = FName.FromString(assets.LevelTargetFilters, spawnEventName);
                 }
             }
 
             // Change the target tag of the eventActorEffects to the tag of the spawnEvent - Required for the change to phase 2 to work
             // Modifying the tag of the spawnEvent would lead to issues with logic from the original arena (like intro cutscenes)
-            DataTableExport eventActorEffectsTable = (DataTableExport)eventActorEffectsAsset.Exports[0];
+            DataTableExport eventActorEffectsTable = (DataTableExport)assets.EventActorEffects.Exports[0];
             List<StructPropertyData> eventActorEffects = eventActorEffectsTable.Table.Data;
             List<StructPropertyData> newEventActorEffects = [];
             foreach(StructPropertyData row in eventActorEffects)
@@ -642,9 +678,9 @@ static class Func{
                         StructPropertyData eventActorClone = row;
                         //StructPropertyData eventActorClone = (StructPropertyData)row.Clone();
                         //((UInt32PropertyData)eventActorClone["ID"]).Value = incrementalEventActorEffectID;
-                        //eventActorClone.Name = FName.FromString(eventActorEffectsAsset, $"{incrementalEventActorEffectID}_{row.Name.Value}_{spawnEventName}");
+                        //eventActorClone.Name = FName.FromString(EventActorEffects, $"{incrementalEventActorEffectID}_{row.Name.Value}_{spawnEventName}");
                         NamePropertyData newActorTag = (NamePropertyData)eventActorClone["TargetTagName"];
-                        newActorTag.Value = FName.FromString(eventActorEffectsAsset, ((NamePropertyData)spawnEvent["TagName"]).Value.ToString());
+                        newActorTag.Value = FName.FromString(assets.EventActorEffects, ((NamePropertyData)spawnEvent["TagName"]).Value.ToString());
                         //newEventActorEffects.Add(eventActorClone);
 
                         //eventActorEffects.Add(eventActorClone);
@@ -656,20 +692,20 @@ static class Func{
 
             // Add conditional trigger for phase 2 to the spawn event
             ArrayPropertyData ConditionsTrigger = (ArrayPropertyData)spawnEvent["ConditionsTrigger"];
-                ConditionsTrigger.Value = ConditionsTrigger.Value.Append(new NamePropertyData { Value = FName.FromString(spawnEventsAsset, "Xion_Boss_Mann_Condition_002")}).ToArray();
+                ConditionsTrigger.Value = ConditionsTrigger.Value.Append(new NamePropertyData { Value = FName.FromString(assets.SpawnEvents, "Xion_Boss_Mann_Condition_002")}).ToArray();
             ArrayPropertyData ConditionTriggerEvent = (ArrayPropertyData)spawnEvent["ConditionTriggerEvent"];
-                ConditionTriggerEvent.Value = ConditionTriggerEvent.Value.Append(new NamePropertyData { Value = FName.FromString(spawnEventsAsset, "Xion_Boss_Mann_E_ActorEff_006")}).ToArray();
+                ConditionTriggerEvent.Value = ConditionTriggerEvent.Value.Append(new NamePropertyData { Value = FName.FromString(assets.SpawnEvents, "Xion_Boss_Mann_E_ActorEff_006")}).ToArray();
             ArrayPropertyData ConditionTriggerRunType = (ArrayPropertyData)spawnEvent["ConditionTriggerRunType"];
-                ConditionTriggerRunType.Value = ConditionTriggerRunType.Value.Append(new NamePropertyData { Value = FName.FromString(spawnEventsAsset, "ESBConditionTriggerRunType_Once")}).ToArray();
+                ConditionTriggerRunType.Value = ConditionTriggerRunType.Value.Append(new NamePropertyData { Value = FName.FromString(assets.SpawnEvents, "ESBConditionTriggerRunType_Once")}).ToArray();
             ArrayPropertyData ConditionTriggerExecType = (ArrayPropertyData)spawnEvent["ConditionTriggerExecType"];
-                ConditionTriggerExecType.Value = ConditionTriggerExecType.Value.Append(new NamePropertyData { Value = FName.FromString(spawnEventsAsset, "ESBConditionTriggerExecType_RunTime")}).ToArray();
+                ConditionTriggerExecType.Value = ConditionTriggerExecType.Value.Append(new NamePropertyData { Value = FName.FromString(assets.SpawnEvents, "ESBConditionTriggerExecType_RunTime")}).ToArray();
         }
 
         // Fix Scarlet problems: Cutscenes teleport the player out of bounds and phase changes don't trigger
         if(vanillaEnemyName == "CHAL_M_Scarlet_01")
         {
             // Remove levelTargetFilter from phase 2 HP condition
-            DataTableExport conditionsTable = (DataTableExport)conditionsAsset.Exports[0];
+            DataTableExport conditionsTable = (DataTableExport)assets.Conditions.Exports[0];
             List<StructPropertyData> conditions = conditionsTable.Table.Data;
             foreach(StructPropertyData row in conditions)
             {
@@ -682,7 +718,7 @@ static class Func{
 
             // Change the target tag of the eventActorEffects to the tag of the spawnEvent - Required for the change to phase 2 to work
             // Modifying the tag of the spawnEvent would lead to issues with logic from the original arena (like intro cutscenes)
-            DataTableExport eventActorEffectsTable = (DataTableExport)eventActorEffectsAsset.Exports[0];
+            DataTableExport eventActorEffectsTable = (DataTableExport)assets.EventActorEffects.Exports[0];
             List<StructPropertyData> eventActorEffects = eventActorEffectsTable.Table.Data;
             foreach(StructPropertyData row in eventActorEffects)
             {
@@ -695,9 +731,9 @@ static class Func{
                         // Clone them for each spawn so we can have more than one - But there's more work to be done for that...
                         //StructPropertyData eventActorClone = (StructPropertyData)row.Clone();
                         //((UInt32PropertyData)eventActorClone["ID"]).Value = incrementalEventActorEffectID;
-                        //eventActorClone.Name = FName.FromString(eventActorEffectsAsset, $"{incrementalEventActorEffectID}_{row.Name.Value}_{spawnEventName}");
+                        //eventActorClone.Name = FName.FromString(EventActorEffects, $"{incrementalEventActorEffectID}_{row.Name.Value}_{spawnEventName}");
                         NamePropertyData newActorTag = (NamePropertyData)row["TargetTagName"];
-                        newActorTag.Value = FName.FromString(eventActorEffectsAsset, ((NamePropertyData)spawnEvent["TagName"]).Value.ToString());
+                        newActorTag.Value = FName.FromString(assets.EventActorEffects, ((NamePropertyData)spawnEvent["TagName"]).Value.ToString());
 
                         //eventActorEffects.Add(eventActorClone);
                         incrementalEventActorEffectID++;
@@ -707,17 +743,17 @@ static class Func{
 
             // Add conditional triggers for phase 2 to the spawn event (no theater events)
             ArrayPropertyData ConditionsTrigger = (ArrayPropertyData)spawnEvent["ConditionsTrigger"];
-                ConditionsTrigger.Value = ConditionsTrigger.Value.Append(new NamePropertyData { Value = FName.FromString(spawnEventsAsset, "NK_Boss_Scarlet_Condition_001")}).ToArray();
-                ConditionsTrigger.Value = ConditionsTrigger.Value.Append(new NamePropertyData { Value = FName.FromString(spawnEventsAsset, "NK_Boss_Scarlet_Condition_001")}).ToArray();
+                ConditionsTrigger.Value = ConditionsTrigger.Value.Append(new NamePropertyData { Value = FName.FromString(assets.SpawnEvents, "NK_Boss_Scarlet_Condition_001")}).ToArray();
+                ConditionsTrigger.Value = ConditionsTrigger.Value.Append(new NamePropertyData { Value = FName.FromString(assets.SpawnEvents, "NK_Boss_Scarlet_Condition_001")}).ToArray();
             ArrayPropertyData ConditionTriggerEvent = (ArrayPropertyData)spawnEvent["ConditionTriggerEvent"];
-                ConditionTriggerEvent.Value = ConditionTriggerEvent.Value.Append(new NamePropertyData { Value = FName.FromString(spawnEventsAsset, "NK_Boss_Scarlet_E_ActorEff_003")}).ToArray();
-                ConditionTriggerEvent.Value = ConditionTriggerEvent.Value.Append(new NamePropertyData { Value = FName.FromString(spawnEventsAsset, "NK_Boss_Scarlet_E_ActorEff_006")}).ToArray();
+                ConditionTriggerEvent.Value = ConditionTriggerEvent.Value.Append(new NamePropertyData { Value = FName.FromString(assets.SpawnEvents, "NK_Boss_Scarlet_E_ActorEff_003")}).ToArray();
+                ConditionTriggerEvent.Value = ConditionTriggerEvent.Value.Append(new NamePropertyData { Value = FName.FromString(assets.SpawnEvents, "NK_Boss_Scarlet_E_ActorEff_006")}).ToArray();
             ArrayPropertyData ConditionTriggerRunType = (ArrayPropertyData)spawnEvent["ConditionTriggerRunType"];
-                ConditionTriggerRunType.Value = ConditionTriggerRunType.Value.Append(new NamePropertyData { Value = FName.FromString(spawnEventsAsset, "ESBConditionTriggerRunType_Once")}).ToArray();
-                ConditionTriggerRunType.Value = ConditionTriggerRunType.Value.Append(new NamePropertyData { Value = FName.FromString(spawnEventsAsset, "ESBConditionTriggerRunType_Once")}).ToArray();
+                ConditionTriggerRunType.Value = ConditionTriggerRunType.Value.Append(new NamePropertyData { Value = FName.FromString(assets.SpawnEvents, "ESBConditionTriggerRunType_Once")}).ToArray();
+                ConditionTriggerRunType.Value = ConditionTriggerRunType.Value.Append(new NamePropertyData { Value = FName.FromString(assets.SpawnEvents, "ESBConditionTriggerRunType_Once")}).ToArray();
             ArrayPropertyData ConditionTriggerExecType = (ArrayPropertyData)spawnEvent["ConditionTriggerExecType"];
-                ConditionTriggerExecType.Value = ConditionTriggerExecType.Value.Append(new NamePropertyData { Value = FName.FromString(spawnEventsAsset, "ESBConditionTriggerExecType_RunTime")}).ToArray();
-                ConditionTriggerExecType.Value = ConditionTriggerExecType.Value.Append(new NamePropertyData { Value = FName.FromString(spawnEventsAsset, "ESBConditionTriggerExecType_RunTime")}).ToArray();
+                ConditionTriggerExecType.Value = ConditionTriggerExecType.Value.Append(new NamePropertyData { Value = FName.FromString(assets.SpawnEvents, "ESBConditionTriggerExecType_RunTime")}).ToArray();
+                ConditionTriggerExecType.Value = ConditionTriggerExecType.Value.Append(new NamePropertyData { Value = FName.FromString(assets.SpawnEvents, "ESBConditionTriggerExecType_RunTime")}).ToArray();
         }
 
         // Set meshscale to 1.3 for SkullJuggernaut
@@ -774,9 +810,9 @@ static class Func{
             ArrayPropertyData ConditionTriggerEvent = (ArrayPropertyData)spawnEvent["ConditionTriggerEvent"];
                 ConditionTriggerEvent.Value = ConditionTriggerEvent.Value.Where(val => !val.ToString().Contains("WLA_10_E_Theater_006")).ToArray();
             ArrayPropertyData ConditionTriggerRunType = (ArrayPropertyData)spawnEvent["ConditionTriggerRunType"];
-                ConditionTriggerRunType.Value = [ new NamePropertyData { Value = FName.FromString(spawnEventsAsset, "ESBConditionTriggerRunType_Once")} ];
+                ConditionTriggerRunType.Value = [ new NamePropertyData { Value = FName.FromString(assets.SpawnEvents, "ESBConditionTriggerRunType_Once")} ];
             ArrayPropertyData ConditionTriggerExecType = (ArrayPropertyData)spawnEvent["ConditionTriggerExecType"];
-                ConditionTriggerExecType.Value = [ new NamePropertyData { Value = FName.FromString(spawnEventsAsset, "ESBConditionTriggerExecType_RunTime")} ];
+                ConditionTriggerExecType.Value = [ new NamePropertyData { Value = FName.FromString(assets.SpawnEvents, "ESBConditionTriggerExecType_RunTime")} ];
         }
 
         // Reduce Stalker damage numbers because in vanilla he has lower damage compared to other bosses close to him
@@ -796,11 +832,11 @@ static class Func{
         // Block AI for testing
         if(blockAIForTesting)
         {
-            defaultEffectArray.Value = defaultEffectArray.Value.Append(new NamePropertyData { Value = FName.FromString(charactersAsset, "BlockAI_Infinite")}).ToArray();
+            defaultEffectArray.Value = defaultEffectArray.Value.Append(new NamePropertyData { Value = FName.FromString(assets.Characters, "BlockAI_Infinite")}).ToArray();
         }
 
         // Save cloned enemy under new name
-        newEnemy.Name = FName.FromString(charactersAsset, newEnemyName);
+        newEnemy.Name = FName.FromString(assets.Characters, newEnemyName);
         characters.Add(newEnemy);
         return newEnemyName;
     }
@@ -872,9 +908,9 @@ static class Func{
 
     }
 
-    static void ReplaceSummonEffect(UAsset charactersAsset, UAsset spawnEventsAsset, UAsset levelTargetFiltersAsset, UAsset eventActorEffectsAsset, UAsset conditionsAsset, UAsset effectsAsset, List<StructPropertyData> characters, StructPropertyData spawnEvent, Random rndCategory, Random rndAlias, string zoneName, ArrayPropertyData characterEffectArray)
+    static void ReplaceSummonEffect(AssetGroup assets, List<StructPropertyData> characters, StructPropertyData spawnEvent, Random rndCategory, Random rndAlias, string zoneName, ArrayPropertyData characterEffectArray)
     {
-        DataTableExport table = (DataTableExport)effectsAsset.Exports[0];
+        DataTableExport table = (DataTableExport)assets.Effects.Exports[0];
         List<StructPropertyData> effects = table.Table.Data;
 
         foreach(NamePropertyData effect in characterEffectArray.Value)
@@ -890,13 +926,13 @@ static class Func{
 
             // Replace effect name in the enemy effect list (or effect chain effect list for BotUpperBody)
             string newEffectName = $"{incrementalEffectID}_{effectName}";
-            if(effectName == "M_Bot_SummonBotUpperBody") effect.Value = FName.FromString(effectsAsset, newEffectName);
-            else effect.Value = FName.FromString(charactersAsset, newEffectName);
+            if(effectName == "M_Bot_SummonBotUpperBody") effect.Value = FName.FromString(assets.Effects, newEffectName);
+            else effect.Value = FName.FromString(assets.Characters, newEffectName);
 
             // Clone original summon effect
             StructPropertyData originalEffect = effects[RelevantSummonEffectIndices[effectName]];
             StructPropertyData newEffect = (StructPropertyData)originalEffect.Clone();
-            newEffect.Name = FName.FromString(effectsAsset, newEffectName);
+            newEffect.Name = FName.FromString(assets.Effects, newEffectName);
             ((UInt32PropertyData)newEffect["ID"]).Value = incrementalEffectID;
 
             // Randomize summoned enemies (one actionValue per summon)
@@ -911,7 +947,7 @@ static class Func{
                 EnemyRank rank = effectName.Contains("Skulling_Summon") ? EnemyRank.Normal : EnemyRank.Animal;
                 string previousAlias = Regex.Replace(actionValueStr.Split("{\"CharacterAlias\":\"")[1], "\".*", $"");
                 string replacementAlias = PickRandomEnemy(previousAlias, "SUMMON", rank, rndCategory, rndAlias);
-                string newEnemyName = ModifyEnemy(charactersAsset, spawnEventsAsset, levelTargetFiltersAsset, eventActorEffectsAsset, conditionsAsset, effectsAsset, previousAlias, replacementAlias, characters, spawnEvent, rndCategory, rndAlias, zoneName);
+                string newEnemyName = ModifyEnemy(assets, previousAlias, replacementAlias, characters, spawnEvent, rndCategory, rndAlias, zoneName);
                 string newActionValue = actionValueStr.Replace(previousAlias, newEnemyName);
                 actionValue.Value = FString.FromString(newActionValue, Encoding.UTF8);
             }
@@ -922,15 +958,15 @@ static class Func{
             // Handle summon effects for M_BotUpperBody which is triggered by a different effect through ChainEffectAliasArray
             if (chainSummonEffect)
             {
-                ReplaceSummonEffect(charactersAsset, spawnEventsAsset, levelTargetFiltersAsset, eventActorEffectsAsset, conditionsAsset, effectsAsset, characters, spawnEvent, rndCategory, rndAlias, zoneName, (ArrayPropertyData)newEffect["ChainEffectAliasArray"]);
+                ReplaceSummonEffect(assets, characters, spawnEvent, rndCategory, rndAlias, zoneName, (ArrayPropertyData)newEffect["ChainEffectAliasArray"]);
             }
         }
     }
 
-    static void FindEffects(UAsset effectsAsset)
+    static void FindEffects(UAsset Effects)
     {
         Log("Parsing summon effects...");
-        DataTableExport table = (DataTableExport)effectsAsset.Exports[0];
+        DataTableExport table = (DataTableExport)Effects.Exports[0];
         List<StructPropertyData> effects = table.Table.Data;
 
         int x = -1;
@@ -944,12 +980,12 @@ static class Func{
         }
     }
 
-    static void RandomizeBossSummons(UAsset charactersAsset, UAsset spawnEventsAsset, UAsset levelTargetFiltersAsset, UAsset eventActorEffectsAsset, UAsset conditionsAsset, UAsset effectsAsset, Random rndCategory, Random rndAlias)
+    static void RandomizeBossSummons(AssetGroup assets, Random rndCategory, Random rndAlias)
     {
         Log("Replacing boss summons...");
-        DataTableExport charactersTable = (DataTableExport)charactersAsset.Exports[0];
+        DataTableExport charactersTable = (DataTableExport)assets.Characters.Exports[0];
         List<StructPropertyData> characters = charactersTable.Table.Data;
-        DataTableExport table = (DataTableExport)effectsAsset.Exports[0];
+        DataTableExport table = (DataTableExport)assets.Effects.Exports[0];
         List<StructPropertyData> effects = table.Table.Data;
 
         // Randomize Maelstrom and Marionette summons (consistent)
@@ -972,15 +1008,15 @@ static class Func{
             string previousAlias = Regex.Replace(actionValueStr.Split("{\"CharacterAlias\":\"")[1], "\".*", $"");
             string replacementAlias = PickRandomEnemy(previousAlias, "BOSS_SUMMON", EnemyRank.Animal, rndCategory, rndAlias);
             // Knowlingly pass the effect instead of a spawnEvent. Only the name is used in the function so it doesn't matter
-            string newEnemyName = ModifyEnemy(charactersAsset, spawnEventsAsset, levelTargetFiltersAsset, eventActorEffectsAsset, conditionsAsset, effectsAsset, previousAlias, replacementAlias, characters, row, rndCategory, rndAlias, zoneName);
+            string newEnemyName = ModifyEnemy(assets, previousAlias, replacementAlias, characters, row, rndCategory, rndAlias, zoneName);
             actionValue.Value = FString.FromString(actionValueStr.Replace(previousAlias, newEnemyName), Encoding.UTF8);
         }
     }
 
-    static void AddEffects(UAsset effectsAsset)
+    static void AddEffects(UAsset Effects)
     {
         Log("Adding effects...");
-        DataTableExport table = (DataTableExport)effectsAsset.Exports[0];
+        DataTableExport table = (DataTableExport)Effects.Exports[0];
         List<StructPropertyData> effects = table.Table.Data;
 
         foreach(StructPropertyData effect in EffectsToAdd)
@@ -989,11 +1025,11 @@ static class Func{
         }
     }
 
-    static void ParseSoundEvents(UAsset soundEventsAsset, UAsset soundEventLevelSequencesAsset)
+    static void ParseSoundEvents(SoundAssetGroup soundAssets)
     {
-        DataTableExport table = (DataTableExport)soundEventsAsset.Exports[0];
+        DataTableExport table = (DataTableExport)soundAssets.SoundEvents.Exports[0];
         List<StructPropertyData> soundEvents = table.Table.Data;
-        DataTableExport table2 = (DataTableExport)soundEventLevelSequencesAsset.Exports[0];
+        DataTableExport table2 = (DataTableExport)soundAssets.SoundEventLevelSequences.Exports[0];
         List<StructPropertyData> soundEventLevelSequences = table2.Table.Data;
 
         int x = -1;
@@ -1021,11 +1057,11 @@ static class Func{
         }
     }
 
-    static void ModifySoundEvents(UAsset soundEventsAsset, UAsset soundEventLevelSequencesAsset, string originalAlias, string replacementAlias, string spawnEventName)
+    static void ModifySoundEvents(SoundAssetGroup soundAssets, string originalAlias, string replacementAlias, string spawnEventName)
     {
-        DataTableExport table = (DataTableExport)soundEventsAsset.Exports[0];
+        DataTableExport table = (DataTableExport)soundAssets.SoundEvents.Exports[0];
         List<StructPropertyData> soundEvents = table.Table.Data;
-        DataTableExport table2 = (DataTableExport)soundEventLevelSequencesAsset.Exports[0];
+        DataTableExport table2 = (DataTableExport)soundAssets.SoundEventLevelSequences.Exports[0];
         List<StructPropertyData> soundEventLevelSequences = table2.Table.Data;
 
         // Pick random replacementAlias in random music mode
@@ -1059,13 +1095,13 @@ static class Func{
                 else
                 {
                     soundEvent = (StructPropertyData)soundEvents[SoundEventIds["M_HedgeBoarBrute_Phase2"]].Clone();
-                    soundEvent.Name = FName.FromString(soundEventsAsset, ev.Key);
+                    soundEvent.Name = FName.FromString(soundAssets.SoundEvents, ev.Key);
                     cloned = true;
                 }
 
                 // Only make changes if the boss has a phase 2 music
                 if(BossBGMs[phaseTargetAlias].eventBattleStates[2] == "") continue;
-                ((NamePropertyData)soundEvent["EventBattleState"]).Value = FName.FromString(soundEventsAsset, BossBGMs[phaseTargetAlias].eventBattleStates[2]);
+                ((NamePropertyData)soundEvent["EventBattleState"]).Value = FName.FromString(soundAssets.SoundEvents, BossBGMs[phaseTargetAlias].eventBattleStates[2]);
                 
                 // Special case for Tachy - Phase 2 uses a different BGMTrack
                 if(phaseTargetAlias == "UME_M_Tachy_01") ((StrPropertyData)soundEvent["MainBGMPath"]).Value = FString.FromString("/Game/Sound/SoundAsset/BGMTrack/BGMTrack_Matrix_XI/BGM_ME_ZONE_07.BGM_ME_ZONE_07", Encoding.UTF8);
@@ -1086,13 +1122,13 @@ static class Func{
                 else
                 {
                     soundEvent = (StructPropertyData)soundEvents[SoundEventIds["M_HedgeBoarBrute_Phase2"]].Clone();
-                    soundEvent.Name = FName.FromString(soundEventsAsset, ev.Key);
+                    soundEvent.Name = FName.FromString(soundAssets.SoundEvents, ev.Key);
                     cloned = true;
                 }
 
                 string eventBattleState = BossBGMs[replacementAlias].eventBattleStates[ev.Value];
                 if(eventBattleState == "") eventBattleState = BossBGMs[replacementAlias].eventBattleStates[1];
-                ((NamePropertyData)soundEvent["EventBattleState"]).Value = FName.FromString(soundEventsAsset, eventBattleState);
+                ((NamePropertyData)soundEvent["EventBattleState"]).Value = FName.FromString(soundAssets.SoundEvents, eventBattleState);
                 ((StrPropertyData)soundEvent["MainBGMPath"]).Value = FString.FromString(BossBGMs[replacementAlias].BGMPath, Encoding.UTF8);
                 if(cloned) soundEvents.Add(soundEvent);
             }
@@ -1121,21 +1157,19 @@ static class Func{
                 {
                     sequenceSoundEvents[x] = $"Custom_{x}_{originalAlias}";
                     StructPropertyData soundEvent = (StructPropertyData)soundEvents[SoundEventIds["M_HedgeBoarBrute_Phase2"]].Clone();
-                    soundEvent.Name = FName.FromString(soundEventsAsset, sequenceSoundEvents[x]);
+                    soundEvent.Name = FName.FromString(soundAssets.SoundEvents, sequenceSoundEvents[x]);
 
                     string eventBattleState = BossBGMs[replacementAlias].eventBattleStates[ev.Value[x]];
                     if(eventBattleState == "") eventBattleState = BossBGMs[replacementAlias].eventBattleStates[1];
-                    ((NamePropertyData)soundEvent["EventBattleState"]).Value = FName.FromString(soundEventsAsset, eventBattleState);
+                    ((NamePropertyData)soundEvent["EventBattleState"]).Value = FName.FromString(soundAssets.SoundEvents, eventBattleState);
                     ((StrPropertyData)soundEvent["MainBGMPath"]).Value = FString.FromString(BossBGMs[replacementAlias].BGMPath, Encoding.UTF8);
                     soundEvents.Add(soundEvent);
                 }
             }
 
-            ((NamePropertyData)sequence["LevelSequenceBeginSoundEvent"]).Value = ev.Value[0] == -1 ? null : FName.FromString(soundEventLevelSequencesAsset, sequenceSoundEvents[0]);
-            ((NamePropertyData)sequence["LevelSequenceFinishSoundEvent"]).Value = ev.Value[1] == -1 ? null : FName.FromString(soundEventLevelSequencesAsset, sequenceSoundEvents[1]);
+            ((NamePropertyData)sequence["LevelSequenceBeginSoundEvent"]).Value = ev.Value[0] == -1 ? null : FName.FromString(soundAssets.SoundEventLevelSequences, sequenceSoundEvents[0]);
+            ((NamePropertyData)sequence["LevelSequenceFinishSoundEvent"]).Value = ev.Value[1] == -1 ? null : FName.FromString(soundAssets.SoundEventLevelSequences, sequenceSoundEvents[1]);
         }
-        
-
     }
 
     static void ModifySkillActiveSteps(UAsset asset)

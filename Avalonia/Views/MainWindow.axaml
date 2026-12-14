@@ -50,8 +50,8 @@
 
                 <CheckBox IsChecked="{Binding BossShuffle}" ToolTip.Tip="Shuffles available bosses without creating additional duplicates" Content="Boss shuffle mode" IsVisible="False"/>
                 <CheckBox IsChecked="{Binding AddMann}" Content="Add Mann to boss pool"/>
-                <CheckBox IsChecked="{Binding AddScarlet}" Content="Add Scarlet to boss pool"/>
-                <CheckBox IsChecked="{Binding BossDupesInOptionalEncounters}" Content="Place duplicate bosses in optional locations"/>
+                <CheckBox IsChecked="{Binding AddScarlet}" ToolTip.Tip="Only works with the DLC installed" Content="Add Scarlet to boss pool"/>
+                <CheckBox IsChecked="{Binding BossDupesInOptionalEncounters}" ToolTip.Tip="This includes the tutorial boss because defeating it is optional" Content="Place duplicate bosses in optional locations"/>
                 <CheckBox IsChecked="{Binding PreventGunBossesBeforeXion}" ToolTip.Tip="Only disable this for NG+ playthroughs" Content="Place bosses that require the gun after the gun unlock"/>
                 <WrapPanel ItemSpacing="8">
                     <SelectableTextBlock Margin="0 5">Boss music behavior:</SelectableTextBlock>
