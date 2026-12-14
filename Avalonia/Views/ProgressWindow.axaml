@@ -6,7 +6,7 @@
         mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
         x:Class="SBEnemyRandomizer.Avalonia.Views.ProgressWindow"
         x:DataType="vm:ProgressViewModel"
-        Icon="/Avalonia/Assets/avalonia-logo.ico"
+        Icon="/Avalonia/Assets/app.ico"
         Title="Randomizing..."
         Width="250"
         Height="100">

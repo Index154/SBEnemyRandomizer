@@ -7,7 +7,7 @@
         mc:Ignorable="d" d:DesignWidth="640" d:DesignHeight="520"
         x:Class="SBEnemyRandomizer.Avalonia.Views.MainWindow"
         x:DataType="vm:MainViewModel"
-        Icon="/Avalonia/Assets/avalonia-logo.ico"
+        Icon="/Avalonia/Assets/app.ico"
         Title="{x:Static settings:GlobalSettings.version}"
         Width="800"
         Height="530">
