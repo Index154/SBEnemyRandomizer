@@ -12,7 +12,7 @@ public class GlobalSettings
     public static string gamePath = "";
     public static bool debugLogging = false;
     #endif
-    public static string version = "SBEnemyRandomizer v1.0.0";
+    public static string version = "SBEnemyRandomizer v1.0.1";
     // General settings
     public static int seed = 0;
     public static bool shuffleNPCAppearances = false;
@@ -21,7 +21,6 @@ public class GlobalSettings
     public static float enemyAttackMultiplier = 1.0F;
     public static int bossMusicMode = 0;
     // Testing settings
-    public static string forceReplacementBossName = "";
     public static string forceReplacementEnemyName = "";
     public static string forceReplacementForEvent = "";
     public static bool blockAIForTesting = false;

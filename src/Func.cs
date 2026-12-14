@@ -255,7 +255,6 @@ static class Func{
 
         // Force specific enemy for testing
         if(forceReplacementEnemyName != "" && (forceReplacementForEvent == "" || forceReplacementForEvent == spawnEventName)) replacementAlias = forceReplacementEnemyName;
-        if(forceReplacementBossName != "" && rank == EnemyRank.Boss && (forceReplacementForEvent == "" || forceReplacementForEvent == spawnEventName)) replacementAlias = forceReplacementBossName;
         // Only replace enemies of specific rank for testing (edit all the other events anyway so the enemies can still spawn when testing)
         if(customRankRestriction != null && rank != customRankRestriction) replacementAlias = enemyName;
 
@@ -309,6 +308,9 @@ static class Func{
             // Filter out the category of the enemy being replaced
             if(enemyName.Contains(kvp.Key)) continue;
 
+            // Filter out bosses with manual placements for testing
+            if(forceReplacementEnemyName != "" && forceReplacementForEvent != "" && spawnEventName != forceReplacementForEvent && kvp.Value.Length < 2 && forceReplacementEnemyName.Contains(kvp.Key)) continue;
+
             // Filter out bosses requiring the gun for spawnEvents before the gun unlock
             if(preventGunBossesBeforeXion && EnemyRequirements["GunRequired"].Any(kvp.Key.Contains) && spawnEventCategories["BeforeGun"].Any(spawnEventName.Contains)) continue;
             // Filter out bosses requiring the gun for the Marionette encounter which disables your gun
@@ -327,11 +329,25 @@ static class Func{
         // Fail-safe in case there were no valid categories remaining after filtering them
         if(tempBossCategories.Count < 1) tempBossCategories = enemyShuffleDict.Keys.ToList();
 
+        // Pick category
         string replacementCategoryName = tempBossCategories.ElementAt(rndCategory.Next(tempBossCategories.Count));
         string[] replacementCategory = enemyShuffleDict[replacementCategoryName];
-        string replacementAlias = "";
+
         // For duplicate bosses in optional boss encounters always place the less interesting variant of the boss
-        if(tryPlaceDuplicatesForAvoidableFights && replacementCategory.Length > 1 && spawnEventCategories["AvoidableFight"].Any(spawnEventName.Contains))
+        string replacementAlias = "";
+        if (forceReplacementEnemyName != "" && forceReplacementForEvent != "" && forceReplacementEnemyName.Contains(replacementCategoryName))
+        {
+            // Do not use the forceReplacementEnemy unless it is being forced for this spawnEvent
+            if(replacementCategory.Length > 1)
+            {
+                replacementAlias = replacementCategory[0] == forceReplacementEnemyName ? replacementCategory[1] : replacementCategory[0];
+            }
+            else
+            if(spawnEventName == forceReplacementForEvent) replacementAlias = replacementCategory[0];
+            else Log("ERROR: Force replacement for event failed");
+            
+        }
+        else if(tryPlaceDuplicatesForAvoidableFights && replacementCategory.Length > 1 && spawnEventCategories["AvoidableFight"].Any(spawnEventName.Contains))
         {
             replacementAlias = replacementCategory[0];
         }
@@ -430,15 +446,18 @@ static class Func{
             defaultEffectArray.Value = defaultEffectArray.Value.Append(new NamePropertyData { Value = FName.FromString(assets.Characters, "RangeAttackDamageReductionRate_ATL")}).ToArray();
         }
 
-        // Randomize enemies summoned by other enemies
+        // Randomize enemies summoned by other enemies (except when the summoner is already a summon of a boss)
         ArrayPropertyData effectAliasWhenZeroHPArray = (ArrayPropertyData)newEnemy["EffectAliasWhenZeroHPArray"];
-        if(defaultEffectArray.Value.Any(val => ((NamePropertyData)val).Value.ToString().Contains("Summon")))
+        if (!zoneName.Contains("Summon_"))
         {
-            ReplaceSummonEffect(assets, characters, spawnEvent, rndCategory, rndAlias, zoneName, defaultEffectArray);
-        }
-        else if(effectAliasWhenZeroHPArray != null && effectAliasWhenZeroHPArray.Value.Any(val => ((NamePropertyData)val).Value != null && ((NamePropertyData)val).Value.ToString().Contains("Summon")))
-        {
-            ReplaceSummonEffect(assets, characters, spawnEvent, rndCategory, rndAlias, zoneName, effectAliasWhenZeroHPArray);
+            if(defaultEffectArray.Value.Any(val => ((NamePropertyData)val).Value.ToString().Contains("Summon")))
+            {
+                ReplaceSummonEffect(assets, characters, spawnEvent, rndCategory, rndAlias, zoneName, defaultEffectArray);
+            }
+            else if(effectAliasWhenZeroHPArray != null && effectAliasWhenZeroHPArray.Value.Any(val => ((NamePropertyData)val).Value != null && ((NamePropertyData)val).Value.ToString().Contains("Summon")))
+            {
+                ReplaceSummonEffect(assets, characters, spawnEvent, rndCategory, rndAlias, zoneName, effectAliasWhenZeroHPArray);
+            }
         }
 
         // Add barrier effect to Cocoon replacements

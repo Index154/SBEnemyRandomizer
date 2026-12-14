@@ -1,3 +1,86 @@
+Music replacement testing:
+- Abaddon arena (DED10_E_CharS_003):
+    - SD_M_HedgeBoarBrute_01 => 
+    - DED_M_Opener_01 => Not possible
+    - DED_M_GrubShooterElite_01 => 
+    - DED_M_GorillaB_01 => 
+    - WLA_M_GorillaBBrokenHead_01 => 
+    - WLA_M_GrubShooterEliteB_01 => 
+    - WLA_M_HedgeBoarBrute_01 => 
+    - WLA_M_RoyalGuardFemale_01 => 
+    - UME_M_Sawshark_01 => 
+    - UME_M_SkullJuggernaut_01 => 
+    - UME_M_Tachy_01 => 
+    - WLB_M_SawsharkWasteland_01 => 
+    - WLB_M_OpenerWasteland_01 => Not possible
+    - WLB_M_Behemoth_01 => 
+    - WLB_M_RoyalGuardFemale_01 => 
+    - DEDA_M_GrubShooterElite_01 => 
+    - SE_M_WeaponMasterB_01 => 
+    - SE_M_WeaponMasterA_01 => 
+    - SE_M_Marionette_01 => 
+    - SE_M_Crawler_01 => 
+    - XION_M_RavenBeast_01 => 
+    - NST_M_Raven_01 => 
+    - NST_M_ElderPhase2_01 => 
+    - NST_M_ExoSuit_01 => 
+    - CHAL_XION_M_Mann_01 => 
+    - CHAL_M_Scarlet_01 => 
+- Nest P1 (Nest_10_E_CharS_003):
+    - SD_M_HedgeBoarBrute_01 => Works
+    - DED_M_Opener_01 => Works
+    - DED_M_GrubShooterElite_01 => Wrong music? Had the default Abaddon music
+    - DED_M_GorillaB_01 => Works
+    - WLA_M_GorillaBBrokenHead_01 => Vanilla music plays
+    - WLA_M_GrubShooterEliteB_01 => Works
+    - WLA_M_HedgeBoarBrute_01 => Works
+    - WLA_M_RoyalGuardFemale_01 => Works
+    - UME_M_Sawshark_01 => Works
+    - UME_M_SkullJuggernaut_01 => Works
+    - UME_M_Tachy_01 => Works
+    - WLB_M_SawsharkWasteland_01 => Works
+    - WLB_M_OpenerWasteland_01 => 
+    - WLB_M_Behemoth_01 => Works
+    - WLB_M_RoyalGuardFemale_01 => 
+    - DEDA_M_GrubShooterElite_01 => 
+    - SE_M_WeaponMasterB_01 => 
+    - SE_M_WeaponMasterA_01 => 
+    - SE_M_Marionette_01 => 
+    - SE_M_Crawler_01 => 
+    - XION_M_RavenBeast_01 => 
+    - NST_M_Raven_01 => Works
+    - NST_M_ElderPhase2_01 => 
+    - NST_M_ExoSuit_01 => 
+    - CHAL_XION_M_Mann_01 => Works
+    - CHAL_M_Scarlet_01 => Works
+- Nest P2 (Nest_10_E_CharS_006):
+    - SD_M_HedgeBoarBrute_01 => Works
+    - DED_M_Opener_01 => 
+    - DED_M_GrubShooterElite_01 => 
+    - DED_M_GorillaB_01 => 
+    - WLA_M_GorillaBBrokenHead_01 => 
+    - WLA_M_GrubShooterEliteB_01 => Works. Even starts playing during the cutscene (after Opener & Juggernaut)
+    - WLA_M_HedgeBoarBrute_01 => 
+    - WLA_M_RoyalGuardFemale_01 => 
+    - UME_M_Sawshark_01 => 
+    - UME_M_SkullJuggernaut_01 => Works after Brute even though the music didn't stop during the cutscene. WLA_RoyalGuard keeps playing. Sawshark 2 music keeps playing
+    - UME_M_Tachy_01 => Sawshark keeps playing
+    - WLB_M_SawsharkWasteland_01 => 
+    - WLB_M_OpenerWasteland_01 => 
+    - WLB_M_Behemoth_01 => 
+    - WLB_M_RoyalGuardFemale_01 => 
+    - DEDA_M_GrubShooterElite_01 => 
+    - SE_M_WeaponMasterB_01 => 
+    - SE_M_WeaponMasterA_01 => 
+    - SE_M_Marionette_01 => Raven keeps playing. DED_Grubshooter also keeps playing
+    - SE_M_Crawler_01 => 
+    - XION_M_RavenBeast_01 => WLA_Grubshooter keeps playing. Tachy keeps playing
+    - NST_M_Raven_01 => 
+    - NST_M_ElderPhase2_01 => 
+    - NST_M_ExoSuit_01 => Works
+    - CHAL_XION_M_Mann_01 => WLA_Brute keeps playing
+    - CHAL_M_Scarlet_01 => 
+
 How music is triggered:
     - SoundEventTable contains entries referencing BGMTracks from Game/Sound/SoundAsset/BGMTrack. Some of these events trigger specific eventbattlestates of the track
     - SoundEvents can be triggered by a stance change of an enemy as long as the event has the same name as the stance
