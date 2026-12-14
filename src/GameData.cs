@@ -1027,6 +1027,17 @@ public static class GameData
         ["AvoidableFight"] = ["SD_10_E_CharS_026", "WLA_40_E_CharS_098", "WLA_40_E_CharS_073", "WLA_40_E_CharS_076", "WLB_30_E_CharS_002", "WLB_50_E_CharS_001", "DED40_E_CharS_055"],
         ["GroundClipping"] = ["WLA_30_E_CharS_025", "SE_04_E_CharS_001", "Xion_21_E_CharS_001"],
         ["SpecialSpawn"] = [
+            // Tutorial Beholder spawns make tentacles clip into the ground
+            "SD_10_E_CharS_074",
+            "SD_10_E_CharS_059",
+            "SD_10_E_CharS_057",
+            "SD_10_E_CharS_056",
+            "SD_10_E_CharS_055",
+            "SD_10_E_CharS_053",
+            "SD_10_E_CharS_052",
+            "SD_10_E_CharS_051",
+            "SD_10_E_CharS_050",
+            "SD_10_E_CharS_049",
             // Eidos 7 ambush spawns can softlock if replaced by tentacles since the enemies have to move into position
             "DED10_E_CharS_134",
             "DED10_E_CharS_132",
@@ -1062,7 +1073,8 @@ public static class GameData
 
     public static readonly List<string> EnemyPropertiesToRetain = [
         // Things to retain from replaced enemy: Combat stats, player detection range, loot drops, difficulty scaling group
-        "Rank",
+        // Combat stats are only relevant for bosses as other enemies are scaled specifically
+        //"Rank",
         "MaxHP",
         "MaxShield",
         "PhysicAttackPower",
@@ -1080,7 +1092,7 @@ public static class GameData
         "ShieldIgnorePercentage",
         "TargetFilterRadius",
         "ProjectileTargetFilterRadius",
-        "DifficultyStatGroupAlias",
+        //"DifficultyStatGroupAlias",
         "DefaultDetectAIAlias",
         "NarrowDetectAIAlias",
         "DetectViewingSocketName",

@@ -16,10 +16,10 @@ public class GlobalSettings
     // General settings
     public static int seed = 0;
     public static bool shuffleNPCAppearances = false;
-    public static bool resetAllEnemySpawnsOnLoad = false;
-    public static float enemyHPMultiplier = 1.0F;
-    public static float enemyAttackMultiplier = 1.0F;
-    public static int bossMusicMode = 0;
+    public static bool resetAllEnemySpawnsOnLoad = true;
+    public static float enemyHPMultiplier = 0.2F;
+    public static float enemyAttackMultiplier = 0.01F;
+    public static int bossMusicMode = 1;
     // Testing settings
     public static string forceReplacementEnemyName = "";
     public static string forceReplacementForEvent = "";
@@ -29,8 +29,8 @@ public class GlobalSettings
     public static bool keepVanilla = false;
     public static bool logToFileForDebug = false;
     // Unrelated QoL settings
-    public static float fishingPowerMultiplier = 1.0F;
-    public static float hiveHPMultiplier = 1.0F;
+    public static float fishingPowerMultiplier = 7.0F;
+    public static float hiveHPMultiplier = 0.3F;
 
     // Which rank of enemy should an enemy of a given rank be changed to? (currently unimplemented)
     public static bool smallToSmall = true;
@@ -44,10 +44,10 @@ public class GlobalSettings
     public static bool bossToBoss = true;
     // Extra boss settings
     public static bool shuffleBosses = true;
-    public static bool preventGunBossesBeforeXion = true;
-    public static bool tryPlaceDuplicatesForAvoidableFights = true;
     public static bool includeMann = true;
     public static bool includeScarlet = true;
+    public static bool tryPlaceDuplicatesForAvoidableFights = true;
+    public static bool preventGunBossesBeforeXion = false;
     public static bool dlcPresent = true;
     // IDs for new table rows
     public static uint incrementalID = 989999999;
