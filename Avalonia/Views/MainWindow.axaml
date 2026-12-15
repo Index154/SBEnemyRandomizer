@@ -8,14 +8,14 @@
         x:Class="SBEnemyRandomizer.Avalonia.Views.MainWindow"
         x:DataType="vm:MainViewModel"
         Icon="/Avalonia/Assets/app.ico"
-        Title="{x:Static settings:GlobalSettings.version}"
-        Width="800"
-        Height="530">
+        Title="{x:Static settings:GlobalSettings.version}">
 
     <Window.Styles>
         <Style Selector="ToolTip">
             <Setter Property="FontSize" Value="16"/>
             <Setter Property="Placement" Value="Right"/>
+            <Setter Property="BorderBrush" Value="Black"/>
+            <Setter Property="BorderThickness" Value="2"/>
         </Style>
     </Window.Styles>
 
@@ -41,8 +41,8 @@
             Margin="20">
             <Border Background="{DynamicResource SystemControlBackgroundAltHighBrush}"
                     BorderBrush="{DynamicResource SystemControlForegroundBaseMediumBrush}"
-                    BorderThickness="1" CornerRadius="4" Padding="8">
-                <TextBlock x:Name="RandomizerResult" Text="Finished!" />
+                    BorderThickness="1" CornerRadius="4" Padding="8" Height="100" Width="250">
+                <TextBlock x:Name="RandomizerResult" Text="Finished!" FontSize="24" VerticalAlignment="Center" HorizontalAlignment="Center" />
             </Border>
         </Popup>
 
@@ -81,7 +81,7 @@
                     <NumericUpDown Value="{Binding EnemyAttackMultiplier}" Grid.Row="1" Grid.Column="1" HorizontalAlignment="Left" Increment="0.1" FormatString="0.0" Minimum="0" Maximum="999" ShowButtonSpinner="True" AllowSpin="True" Width="150" />
                     <SelectableTextBlock Grid.Row="2" Grid.Column="0" VerticalAlignment="Center">Fishing power multiplier:</SelectableTextBlock>
                     <NumericUpDown Value="{Binding FishingPowerMultiplier}" Grid.Row="2" Grid.Column="1" HorizontalAlignment="Left" Increment="0.1" FormatString="0.0" Minimum="0" Maximum="999" ShowButtonSpinner="True" AllowSpin="True" Width="150" />
-                    <SelectableTextBlock Grid.Row="3" Grid.Column="0" VerticalAlignment="Center">Hive HP multiplier</SelectableTextBlock>
+                    <SelectableTextBlock Grid.Row="3" Grid.Column="0" VerticalAlignment="Center">Hive HP multiplier:</SelectableTextBlock>
                     <NumericUpDown Value="{Binding HiveHPMultiplier}" Grid.Row="3" Grid.Column="1" HorizontalAlignment="Left" Increment="0.1" FormatString="0.0" Minimum="0" Maximum="999" ShowButtonSpinner="True" AllowSpin="True" Width="150" />
                 </Grid>
 

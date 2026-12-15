@@ -12,7 +12,7 @@ public class GlobalSettings
     public static string gamePath = "";
     public static bool debugLogging = false;
     #endif
-    public static string version = "SBEnemyRandomizer v1.0.1";
+    public static string version = "SBEnemyRandomizer v1.0.2";
     // General settings
     public static int seed = 0;
     public static int lastUsedSeed = 0;
