@@ -12,6 +12,13 @@
         Width="800"
         Height="530">
 
+    <Window.Styles>
+        <Style Selector="ToolTip">
+            <Setter Property="FontSize" Value="16"/>
+            <Setter Property="Placement" Value="Right"/>
+        </Style>
+    </Window.Styles>
+
     <Design.DataContext>
         <!-- This only sets the DataContext for the previewer in an IDE,
              to set the actual DataContext for runtime, set the DataContext property in code (look at App.axaml.cs) -->
@@ -44,8 +51,11 @@
 
                 <WrapPanel ItemSpacing="8">
                     <SelectableTextBlock Margin="0 5" VerticalAlignment="Center">Seed:</SelectableTextBlock>
-                    <NumericUpDown Value="{Binding Seed}" Increment="1" FormatString="0" Minimum="-2147483647" Maximum="2147483647" ShowButtonSpinner="False" AllowSpin="False" Width="150" />
-                    <SelectableTextBlock Margin="0 5">(0 = Random)</SelectableTextBlock>
+                    <StackPanel Orientation="Horizontal" Spacing="4">
+                        <NumericUpDown Value="{Binding Seed}" Increment="1" FormatString="0" Minimum="-2147483647" Maximum="2147483647" ShowButtonSpinner="False" AllowSpin="False" Width="150" />
+                        <Button Content="↺" Click="SetLastUsedSeed" ToolTip.Tip="Use last used seed again" Height="35" Width="37" VerticalContentAlignment="Center" HorizontalContentAlignment="Center" />
+                        <Button Content="🎲" Click="SetRandomSeed" ToolTip.Tip="Use a random seed (0)" Height="35" Width="37" VerticalContentAlignment="Center" HorizontalContentAlignment="Center" />
+                    </StackPanel>
                 </WrapPanel>
 
                 <CheckBox IsChecked="{Binding BossShuffle}" ToolTip.Tip="Shuffles available bosses without creating additional duplicates" Content="Boss shuffle mode" IsVisible="False"/>

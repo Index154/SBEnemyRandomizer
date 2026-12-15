@@ -15,6 +15,7 @@ public class GlobalSettings
     public static string version = "SBEnemyRandomizer v1.0.1";
     // General settings
     public static int seed = 0;
+    public static int lastUsedSeed = 0;
     public static bool shuffleNPCAppearances = false;
     public static bool resetAllEnemySpawnsOnLoad = true;
     public static float enemyHPMultiplier = 0.2F;

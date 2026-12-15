@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Platform;
 using Avalonia.Platform.Storage;
+using SBEnemyRandomizer.Avalonia.ViewModels;
 using SBEnemyRandomizer.src;
 using static SBEnemyRandomizer.src.GlobalSettings;
 
@@ -24,6 +25,7 @@ public partial class MainWindow : Window
         var s = _settings.Load();
 
         seed = s.Seed;
+        lastUsedSeed = s.LastUsedSeed;
         gamePath = s.GamePath;
 
         shuffleBosses = s.BossShuffle;
@@ -58,7 +60,23 @@ public partial class MainWindow : Window
             Position = new PixelPoint(s.WindowX, s.WindowY);
         }
     }
-    
+        
+    private void SetRandomSeed(object? sender, RoutedEventArgs e)
+    {
+        if (DataContext is MainViewModel vm)
+        {
+            vm.Seed = 0;
+        }
+    }
+
+    private void SetLastUsedSeed(object? sender, RoutedEventArgs e)
+    {
+        if (DataContext is MainViewModel vm)
+        {
+            vm.Seed = lastUsedSeed;
+        }
+    }
+
     public async void RandomizeOnClick(object sender, RoutedEventArgs args)
     {
         // Ask for folder path if it's still unknown

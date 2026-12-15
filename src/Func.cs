@@ -35,6 +35,7 @@ static class Func{
         int categorySeed = new Random(seed).Next(int.MinValue, int.MaxValue);
         Random rndCategory = new(categorySeed);
         Random rndAlias = new(seed);
+        lastUsedSeed = seed;
         
         // Load assets
         Log("Loading assets...");

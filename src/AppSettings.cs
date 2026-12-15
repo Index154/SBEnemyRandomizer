@@ -7,6 +7,7 @@ public class AppSettings
 {
     public string GamePath { get; set; } = "";
     public int Seed { get; set; } = 0;
+    public int LastUsedSeed { get; set; } = 0;
     public bool BossShuffle { get; set; } = true;
     public bool AddMann { get; set; } = true;
     public bool AddScarlet { get; set; } = true;
@@ -56,6 +57,7 @@ public class SettingsService
     {
         settings.GamePath = gamePath;
         settings.Seed = seed;
+        settings.LastUsedSeed = lastUsedSeed;
 
         settings.BossShuffle = shuffleBosses;
         settings.AddMann = includeMann;
