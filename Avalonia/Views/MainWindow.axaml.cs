@@ -4,7 +4,6 @@ using Avalonia.Interactivity;
 using Avalonia.Platform;
 using Avalonia.Platform.Storage;
 using SBEnemyRandomizer.src;
-using static SBEnemyRandomizer.src.Logger;
 using static SBEnemyRandomizer.src.GlobalSettings;
 
 namespace SBEnemyRandomizer.Avalonia.Views;

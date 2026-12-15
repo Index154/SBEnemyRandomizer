@@ -51,7 +51,7 @@ static class Func{
                 return asset;
             } ));
         }
-        Task.WaitAll(LoadTaskList.ToArray(), token);
+        Task.WaitAll(LoadTaskList.ToArray());
         List<UAsset> assets = LoadTaskList.Select(task => task.Result).ToList();
         if (token.IsCancellationRequested) return;
 
@@ -149,7 +149,7 @@ static class Func{
             }));
             i++;
         }
-        Task.WaitAll(SaveTaskList.ToArray(), token);
+        Task.WaitAll(SaveTaskList.ToArray());
         if (token.IsCancellationRequested) return;
 
         // Repack modified uassets, convert to game-ready zen format using retoc and move the resulting mod files to the mods folder

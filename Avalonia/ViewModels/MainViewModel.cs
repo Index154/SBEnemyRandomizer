@@ -10,7 +10,7 @@ public partial class MainViewModel : ViewModelBase
     private SettingsService _settings;
 
     [ObservableProperty]
-    public int _seed = seed;
+    public int? _seed = seed;
     [ObservableProperty]
     public bool _bossShuffle = shuffleBosses;
     [ObservableProperty]
@@ -47,7 +47,7 @@ public partial class MainViewModel : ViewModelBase
         switch(e.PropertyName)
         {
             case nameof(Seed):
-                seed = Seed;
+                seed = (int)(Seed != null ? Seed : 0);
                 break;
             case nameof(BossShuffle):
                 shuffleBosses = BossShuffle;
